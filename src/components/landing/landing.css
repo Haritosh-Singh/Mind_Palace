@@ -173,9 +173,18 @@
   animation: none !important;
 }
 .kp[data-paused="true"] .kp-reveal { opacity: 1 !important; transform: none !important; }
+.kp[data-paused="true"] .kp-pause {
+  display: inline-flex;
+  width: auto;
+  gap: 6px;
+  padding-inline: 12px;
+  border-radius: 8px;
+  color: white;
+  background: var(--surface-2);
+}
+.kp[data-paused="true"] .kp-demo figcaption { flex-wrap: wrap; }
+.kp[data-paused="true"] .kp-btn:hover svg { translate: none; }
 @media (prefers-reduced-motion: reduce) {
-  .kp .kp-pause { display: none; }
-  .kp *, .kp *::before, .kp *::after { transition: none !important; animation: none !important; }
-  .kp .kp-reveal { opacity: 1 !important; transform: none !important; }
-  .kp-btn:hover svg { translate: none; }
+  .kp:not([data-motion="on"]) *::before, .kp:not([data-motion="on"]) *::after { animation: none !important; }
+  .kp:not([data-motion="on"]) .kp-reveal { opacity: 1 !important; transform: none !important; }
 }

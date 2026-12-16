@@ -660,7 +660,7 @@ dialog::backdrop {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *:not(:where(.kp[data-motion="on"] *)) {
     transition: none !important;
     animation: none !important;
     transform: none;

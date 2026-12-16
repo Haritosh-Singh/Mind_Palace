@@ -55,8 +55,8 @@ export function Keyboard3D({ paused, onPause }: { paused: boolean; onPause: () =
       <figcaption className="flex items-center justify-center">
         <Keyboard size={18} aria-hidden />
         <span>{compact ? 'Tap a key to try it' : 'Press any key to try it'}</span>
-        <button className="kp-pause" type="button" aria-label={paused ? 'Resume animations' : 'Pause animations'} onClick={onPause}>
-          {paused ? <Play size={14} /> : <Pause size={14} />}
+        <button className="kp-pause" type="button" aria-label={paused ? 'Enable animations' : 'Pause animations'} onClick={onPause}>
+          {paused ? <><Play size={14} />Enable animations</> : <Pause size={14} />}
         </button>
       </figcaption>
     </figure>

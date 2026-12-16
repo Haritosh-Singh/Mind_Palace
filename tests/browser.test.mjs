@@ -346,7 +346,7 @@ test('landing keyboard pairs physical and virtual keys without stealing shortcut
   assert.equal(await page.locator(':focus').getAttribute('data-code'), 'KeyW')
   await page.getByRole('button', { name: 'Pause animations' }).click()
   await page.locator('.kp-summary').waitFor()
-  await page.getByRole('button', { name: 'Resume animations' }).click()
+  await page.getByRole('button', { name: 'Enable animations' }).click()
   await page.locator('.kp-sticky').waitFor()
 })
 
@@ -393,6 +393,26 @@ test('compact and reduced-motion landing pages expose a static demo and touch na
   assert.equal(await page.locator('.kp-summary li').count(), 5)
   assert.equal(await page.locator('.kp-track').count(), 0)
   assert.equal(await page.locator('.kp-demo .kp-float').evaluate(el => getComputedStyle(el).animationName), 'none')
+  await page.getByRole('button', { name: 'Enable animations' }).tap()
+  await page.locator('.kp-track').waitFor()
+  assert.equal(await page.locator('.kp-demo .kp-float').evaluate(el => getComputedStyle(el).animationName), 'kp-float')
+  await page.reload()
+  await page.locator('.kp-track').waitFor()
+  await page.getByRole('button', { name: 'Pause animations' }).tap()
+  await page.locator('.kp-summary').waitFor()
+  await page.reload()
+  await page.getByRole('link', { name: 'Play animated demo' }).tap()
+  await page.locator('.kp-track').waitFor()
+  await page.locator('.kp-track').evaluate(el => {
+    const start = scrollY + el.getBoundingClientRect().top
+    scrollTo(0, start + (el.offsetHeight - innerHeight) * .75)
+  })
+  await page.locator('.kp-sticky[data-step="3"]').waitFor()
+  await page.waitForFunction(() =>
+    getComputedStyle(document.querySelector('.kp-memory')).opacity > .95 &&
+    getComputedStyle(document.querySelector('.kp-camera')).transform !== 'none')
+  await page.getByRole('button', { name: 'Pause animations' }).tap()
+  await page.locator('.kp-summary').waitFor()
   for (const width of [1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 844 })
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
