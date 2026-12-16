@@ -52,7 +52,7 @@ function Start({ href }: { href: string }) {
 export default function Home({ dashboard = '/dashboard' }: { dashboard?: string }) {
   const [paused, setPaused] = useState(false)
   useEffect(() => {
-    if (dashboard === '#/') return
+    if (dashboard !== '/dashboard') return
     function followBookmark() {
       if (location.hash === '#/') location.replace('/dashboard')
       if (/^#\/(trainer|palaces|recall|reviews|walkthrough|quiz|settings|progress)$/.test(location.hash)) {
