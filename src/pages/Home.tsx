@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, Castle, Menu, Mouse, X } from 'lucide-react'
 import { motion, MotionConfig } from 'framer-motion'
 import { Keyboard3D } from '../components/landing/Keyboard3D'
@@ -93,10 +93,36 @@ function Headline() {
   )
 }
 
+const motionKey = 'keypalace-landing-motion'
+function subscribeMotion(notify: () => void) {
+  window.addEventListener('storage', notify)
+  return () => window.removeEventListener('storage', notify)
+}
+
+function savedMotion() {
+  try {
+    const value = localStorage.getItem(motionKey)
+    return value === 'on' || value === 'off' ? value : null
+  } catch {
+    return null
+  }
+}
+
 export default function Home({ dashboard = '/dashboard' }: { dashboard?: string }) {
-  const [paused, setPaused] = useState(false)
   const reduced = useMedia('(prefers-reduced-motion: reduce)')
-  const still = paused || reduced
+  const saved = useSyncExternalStore(subscribeMotion, savedMotion, () => null)
+  const [choice, setChoice] = useState<'on' | 'off' | null>(null)
+  const motion = choice ?? saved
+  const still = motion ? motion === 'off' : reduced
+  function toggleMotion() {
+    const next = still ? 'on' : 'off'
+    setChoice(next)
+    try {
+      localStorage.setItem(motionKey, next)
+    } catch {
+      // The switch still works in this tab when storage is unavailable.
+    }
+  }
   useEffect(() => {
     if (dashboard !== '/dashboard') return
     function followBookmark() {
@@ -111,8 +137,8 @@ export default function Home({ dashboard = '/dashboard' }: { dashboard?: string 
   }, [dashboard])
 
   return (
-    <MotionConfig reducedMotion={still ? 'always' : 'user'}>
-      <div className="kp" id="top" data-paused={still}>
+    <MotionConfig reducedMotion={still ? 'always' : motion === 'on' ? 'never' : 'user'}>
+      <div className="kp" id="top" data-paused={still} data-motion={motion}>
         <Header dashboard={dashboard} />
         <main>
           <section className="kp-hero" aria-labelledby="hero-title">
@@ -123,10 +149,12 @@ export default function Home({ dashboard = '/dashboard' }: { dashboard?: string 
                 <p>Map formulas and ideas to the 104 keys on your keyboard. In the exam, let each key bring a concept back to mind.</p>
                 <div className="kp-actions flex flex-wrap gap-3">
                   <Start href={dashboard} paused={still} />
-                  <a className="kp-btn" href="#demo">See the demo <ArrowDown size={16} aria-hidden /></a>
+                  <a className="kp-btn" href="#demo" onClick={still ? toggleMotion : undefined}>
+                    {still ? 'Play animated demo' : 'See the demo'} <ArrowDown size={16} aria-hidden />
+                  </a>
                 </div>
               </div>
-              <Keyboard3D paused={still} onPause={() => setPaused(!paused)} />
+              <Keyboard3D paused={still} onPause={toggleMotion} />
             </div>
             <a href="#demo" className="kp-explore"><Mouse size={17} aria-hidden />Scroll to explore</a>
           </section>
