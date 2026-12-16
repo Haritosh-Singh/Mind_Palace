@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import App from './App.tsx'
+import App, { Standalone } from './App.tsx'
 import { study } from './utils/studyUrl'
 
 if (import.meta.env.BASE_URL === '/study/' && location.hash.startsWith('#/')) {
@@ -10,6 +10,6 @@ if (import.meta.env.BASE_URL === '/study/' && location.hash.startsWith('#/')) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    {import.meta.env.BASE_URL === '/study/' ? <App /> : <Standalone />}
   </StrictMode>,
 )

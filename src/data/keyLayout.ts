@@ -114,6 +114,7 @@ for (let r = 0; r < 3; r++) {
 place('Numpad0', '0', pad, top + 4, 2, 1, 'Numpad 0')
 place('NumpadDecimal', '.', pad + 2, top + 4, 1, 1, 'Numpad decimal')
 
+export const keyLayout = keys.map((key) => ({ ...key, id: key.code, row: Math.floor(key.y) }))
 export const keyByCode = new Map(keys.map((k) => [k.code, k]))
 export function keyName(code: string) {
   return keyByCode.get(code)?.name ?? code

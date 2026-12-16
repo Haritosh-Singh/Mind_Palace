@@ -1,4 +1,6 @@
 @import 'tailwindcss' source('../');
+@source '../../src/pages/Home.tsx';
+@source '../../src/components/landing/*.tsx';
 
 /* The web subset of JetBrains Mono omits operators such as set union. */
 @font-face {
