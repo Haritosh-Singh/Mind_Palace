@@ -93,7 +93,7 @@ export function Layout({
   const nav = (
     <>
       <div className="brand">
-        <img src="/favicon.svg" width="35" height="35" alt="" />
+        <img src={`${import.meta.env.BASE_URL}favicon.svg`} width="35" height="35" alt="" />
         <span>KeyPalace</span>
         {menu && (
           <button className="icon ml-auto" aria-label="Close menu" onClick={() => showMenu(false)}>
@@ -105,11 +105,13 @@ export function Layout({
         {links.map(({ label, icon: Icon, path, group }) => (
           <div key={path}>
             {group && <div className="nav-label">{group}</div>}
-            <NavLink aria-label={label} to={path} title={label}>
+            {path === '/' && import.meta.env.BASE_URL === '/study/' && navigator.onLine ? (
+              <a href="/" title={label} aria-label={label}><Icon /><span>{label}</span></a>
+            ) : <NavLink aria-label={label} to={path} title={label}>
               <Icon />
               <span>{label}</span>
               {path === '/reviews' && due > 0 && <small>{due}</small>}
-            </NavLink>
+            </NavLink>}
           </div>
         ))}
         <div className="nav-bottom">

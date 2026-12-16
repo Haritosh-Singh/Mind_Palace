@@ -213,7 +213,7 @@ export function starterPalaces(): Palace[] {
         shortNote,
         difficulty,
         mnemonic,
-        mastery: difficulty === 'Hard' ? 'Needs practice' : 'Learning',
+        mastery: difficulty === 'Hard' ? 'Needs practice' : subject === 'Mathematics' && difficulty === 'Easy' ? 'Mastered' : 'Learning',
         id: newId(),
         createdAt: now,
         updatedAt: now,
