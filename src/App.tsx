@@ -18,7 +18,10 @@ import { Learn } from './pages/Learn'
 import { Palaces } from './pages/Palaces'
 import { usePrefs, useUI } from './store/palaceStore'
 import { loadPalaces } from './utils/db'
+import { StudyRouter } from './components/StudyRouter'
 import './App.css'
+
+const AppRouter = import.meta.env.BASE_URL === '/study/' ? StudyRouter : HashRouter
 
 function App() {
   const { active, dark } = usePrefs()
@@ -47,7 +50,7 @@ function App() {
     )
   const workspace = { palaces, palace }
   return (
-    <HashRouter>
+    <AppRouter>
       <Layout workspace={workspace} now={now}>
         <Routes>
           <Route path="/" element={<Home workspace={workspace} now={now} />} />
@@ -72,7 +75,7 @@ function App() {
           {message}
         </div>
       )}
-    </HashRouter>
+    </AppRouter>
   )
 }
 

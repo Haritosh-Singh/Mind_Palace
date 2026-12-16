@@ -10,6 +10,11 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+.next
+dashboard/public/study
+dashboard/out
+next-env.d.ts
+*.tsbuildinfo
 *.local
 
 # Editor directories and files

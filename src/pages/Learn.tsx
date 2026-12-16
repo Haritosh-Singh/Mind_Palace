@@ -4,11 +4,21 @@ import type { Workspace } from '../types'
 import { Badge, Empty, KeyTile, PageTitle, PalacePicker } from '../components/Common'
 import { KeyboardCard } from '../components/Keyboard/KeyboardCard'
 import { openRoom, usePrefs } from '../store/palaceStore'
-import { keys } from '../data/keyLayout'
+import { keyByCode, keys } from '../data/keyLayout'
+import { useEffect } from 'react'
 
 export function Learn({ workspace }: { workspace: Workspace }) {
   const { palace } = workspace
   const physical = usePrefs((s) => s.physical)
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get('key')
+    if (code && keyByCode.has(code)) {
+      if (window.location.pathname === '/study/index.html') {
+        history.replaceState(history.state, '', `/keyboard-trainer?key=${code}`)
+      }
+      openRoom(code)
+    }
+  }, [])
   return (
     <>
       <PageTitle
@@ -22,7 +32,10 @@ export function Learn({ workspace }: { workspace: Workspace }) {
           </Link>
         </div>
       </PageTitle>
-      <KeyboardCard palace={palace} title={Object.keys(palace.rooms).length + ' of 104 keys filled'} />
+      <KeyboardCard
+        palace={palace}
+        title={Object.keys(palace.rooms).length + ' of 104 keys filled'}
+      />
       <section className="card">
         <h2>Saved rooms</h2>
         {!Object.keys(palace.rooms).length && (
