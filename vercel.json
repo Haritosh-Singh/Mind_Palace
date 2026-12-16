@@ -2,6 +2,7 @@
   "framework": null,
   "buildCommand": "npm run build",
   "outputDirectory": "dashboard/out",
+  "rewrites": [{ "source": "/keyboard-trainer", "destination": "/study/index.html" }],
   "headers": [
     {
       "source": "/(.*)",

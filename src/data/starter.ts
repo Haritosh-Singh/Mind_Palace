@@ -1,6 +1,7 @@
 import { newId } from '../utils/id'
 import subjects from './sampleSubjects.json'
-import type { Content, Palace } from '../types'
+import type { Content, Palace, Mastery } from '../types'
+import { keyByCode } from './keyLayout'
 
 export function blankRoom(subject: string): Content {
   return {
@@ -191,6 +192,23 @@ const physics: Lesson[] = [
   ],
 ]
 
+function conceptRecord([code, title, concept, shortNote, difficulty, mnemonic]: Lesson) {
+  const status: Mastery =
+    difficulty === 'Hard' ? 'Needs practice' : difficulty === 'Easy' ? 'Mastered' : 'Learning'
+  return {
+    code,
+    label: keyByCode.get(code)!.label,
+    title,
+    concept,
+    mnemonic,
+    status,
+    shortNote,
+    difficulty,
+  }
+}
+
+export const mathematics = maths.map(conceptRecord)
+
 export function starterPalaces(): Palace[] {
   const now = Date.now()
   return subjects.map((subject) => {
@@ -203,17 +221,22 @@ export function starterPalaces(): Palace[] {
       createdAt: now,
       updatedAt: now,
     }
-    const lessons = subject === 'Mathematics' ? maths : subject === 'Physics' ? physics : []
-    for (const [code, title, formula, shortNote, difficulty, mnemonic] of lessons) {
+    const lessons =
+      subject === 'Mathematics'
+        ? mathematics
+        : subject === 'Physics'
+          ? physics.map(conceptRecord)
+          : []
+    for (const { code, title, concept, shortNote, difficulty, mnemonic, status } of lessons) {
       palace.rooms[code] = {
         ...blankRoom(subject),
         code,
         title,
-        formula,
+        formula: concept,
         shortNote,
         difficulty,
         mnemonic,
-        mastery: difficulty === 'Hard' ? 'Needs practice' : subject === 'Mathematics' && difficulty === 'Easy' ? 'Mastered' : 'Learning',
+        mastery: subject === 'Mathematics' ? status : 'Learning',
         id: newId(),
         createdAt: now,
         updatedAt: now,

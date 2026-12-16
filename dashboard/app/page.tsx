@@ -10,8 +10,7 @@ import { useClock } from '../../src/hooks/useSpacedRepetition'
 import { usePrefs, selectPalace } from '../../src/store/palaceStore'
 import { Sidebar, Topbar, ThemeChoice, study } from '../components/navigation'
 import { PalaceHeader, PracticeModes } from '../components/palace'
-import { KeyboardOverview } from '../components/keyboard'
-import { KeyDetailPanel } from '../components/detail'
+import { KeyboardOverview, type Preview } from '../components/keyboard'
 export default function Dashboard() {
   const palaces = useLiveQuery(() => loadPalaces().catch(() => null))
   const { active, physical } = usePrefs()
@@ -23,13 +22,14 @@ export default function Dashboard() {
   const { resolvedTheme } = useTheme()
   const [collapsed, collapse] = useState(false),
     [full, expand] = useState(false),
-    [selected, open] = useState(''),
+    [preview, setPreview] = useState<Preview>(null),
     [modal, show] = useState(''),
     [query, search] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
-  function close() {
-    open('')
-    document.getElementById('cap-' + selected)?.focus({ preventScroll: true })
+  function toggleFullscreen() {
+    setPreview(null)
+    expand(!full)
+    requestAnimationFrame(() => document.getElementById('fullscreen')?.focus())
   }
   useEffect(() => {
     if (palace && palace.id !== active) selectPalace(palace.id)
@@ -63,14 +63,20 @@ export default function Dashboard() {
     function key(e: KeyboardEvent) {
       if (modal || e.isComposing || e.repeat) return
       if (e.key === 'Escape') {
-        if (selected) close()
-        else expand(false)
+        if (preview) {
+          if (document.activeElement?.id === 'trainer-link')
+            document
+              .getElementById('cap-' + preview.code)
+              ?.focus({ preventScroll: true })
+          setPreview(null)
+        } else if (full) toggleFullscreen()
         return
       }
       const target = e.target as HTMLElement
       if (target.closest('input,textarea,select,[contenteditable]')) return
       if ((e.metaKey || e.ctrlKey) && e.code === 'KeyK') {
         e.preventDefault()
+        setPreview(null)
         show('Search rooms')
         return
       }
@@ -85,17 +91,31 @@ export default function Dashboard() {
         return
       if (target.closest('button,a') && ['Enter', ' '].includes(e.key)) return
       e.preventDefault()
-      open(e.code)
+      setPreview({ code: e.code, source: 'physical' })
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   })
   useEffect(() => {
-    if (selected)
-      document
-        .getElementById('cap-' + selected)
-        ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [selected, full])
+    if (!preview || preview.source === 'hover') return
+    const key = document.getElementById('cap-' + preview.code)
+    const card = document.getElementById('concept-preview')
+    if (!key || !card) return
+    if (preview.source === 'physical') {
+      key.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    }
+    if (matchMedia('(max-width: 767px)').matches) {
+      const board = key.closest('.scroll')!
+      const overlap =
+        board.getBoundingClientRect().bottom +
+        card.offsetHeight +
+        20 -
+        innerHeight
+      if (overlap > 0 && !full) window.scrollBy(0, overlap)
+    } else {
+      card.scrollIntoView({ block: 'nearest' })
+    }
+  }, [preview, full])
   if (!palaces || !palace)
     return (
       <p className="p-8 text-muted-foreground">
@@ -129,7 +149,7 @@ export default function Dashboard() {
   const side = { due, help: () => show('Help & shortcuts') }
   return (
     <div className="flex">
-      <aside className={collapsed ? 'rail compact' : 'rail'}>
+      <aside inert={full} className={collapsed ? 'rail compact' : 'rail'}>
         <Sidebar {...side} />
       </aside>
       <div className="min-w-0 flex-1" inert={full}>
@@ -147,10 +167,10 @@ export default function Dashboard() {
             <PalaceHeader palace={palace} palaces={palaces} due={due} />
             <KeyboardOverview
               palace={palace}
-              selected={selected}
-              open={open}
+              preview={preview}
+              setPreview={setPreview}
               full={full}
-              expand={() => expand(true)}
+              expand={toggleFullscreen}
             />
             <PracticeModes due={due} />
           </main>
@@ -159,18 +179,10 @@ export default function Dashboard() {
       {full && (
         <KeyboardOverview
           palace={palace}
-          selected={selected}
-          open={open}
+          preview={preview}
+          setPreview={setPreview}
           full
-          expand={() => expand(false)}
-        />
-      )}
-      {selected && (
-        <KeyDetailPanel
-          key={palace.id + selected}
-          palace={palace}
-          code={selected}
-          close={close}
+          expand={toggleFullscreen}
         />
       )}
       <dialog
@@ -213,9 +225,9 @@ export default function Dashboard() {
                     className="flex w-full items-center gap-3 rounded-md p-3 text-left hover:bg-secondary"
                     key={room.id}
                     onClick={() => {
-                      selectPalace(p.id)
-                      open(room.code)
                       dialog.current?.close()
+                      selectPalace(p.id)
+                      setPreview({ code: room.code, source: 'physical' })
                     }}
                   >
                     <b className="font-mono">{keyName(room.code)}</b>
@@ -229,12 +241,13 @@ export default function Dashboard() {
             ) : (
               <div className="flex flex-col gap-4 text-sm">
                 <p>
-                  Press a key to open its room. Use Tab or the arrows to move
-                  between keys, Enter to open and Esc to close.
+                  Hover or press a key to preview its concept. Use Tab or the
+                  arrows to move between keys and Esc to hide the preview.
                 </p>
                 <p>
-                  Ctrl K or ⌘ K searches all palaces. Select an empty key to add
-                  a memory.
+                  Click a key or press Enter to reveal its Keyboard Trainer
+                  link. Add and edit concepts there. Ctrl K or ⌘ K searches all
+                  palaces.
                 </p>
                 <h3 className="eyebrow">Theme</h3>
                 <ThemeChoice />

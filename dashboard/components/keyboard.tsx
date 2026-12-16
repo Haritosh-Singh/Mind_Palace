@@ -1,5 +1,13 @@
-import { Keyboard, Maximize, Minimize, PanelsTopLeft, Menu } from 'lucide-react'
-import { keys } from '../../src/data/keyLayout'
+import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react'
+import {
+  Keyboard,
+  Maximize,
+  Minimize,
+  PanelsTopLeft,
+  Menu,
+  ArrowUpRight,
+} from 'lucide-react'
+import { keys, keyByCode } from '../../src/data/keyLayout'
 import {
   levels,
   type PhysicalKey,
@@ -36,16 +44,87 @@ function neighbor(k: PhysicalKey, arrow: string) {
     .filter((t) => Number.isFinite(score(t)))
     .sort((a, b) => score(a) - score(b))[0]
 }
-export function KeyCap({
+export type Preview = {
+  code: string
+  source: 'hover' | 'focus' | 'physical' | 'pinned'
+} | null
+
+type SetPreview = Dispatch<SetStateAction<Preview>>
+
+function ConceptPreview({
+  preview,
+  room,
+}: {
+  preview: NonNullable<Preview>
+  room?: Room
+}) {
+  const key = keyByCode.get(preview.code)!
+  const label = labels[key.code] || key.label
+  return (
+    <div className="preview-anchor">
+      <div
+        id="concept-preview"
+        className="concept-card"
+        data-status={room?.mastery}
+      >
+        <div className="flex items-center gap-4">
+          <kbd className="preview-cap font-mono" data-long={label.length > 2}>
+            {label}
+          </kbd>
+          <div className="flex min-w-0 flex-col items-start gap-1.5">
+            <h3 className="line-clamp-2 text-lg leading-tight font-semibold tracking-tight">
+              {room?.title || 'Empty key'}
+            </h3>
+            {room ? (
+              <span className="status-badge">
+                <i className="dot" />
+                {room.mastery}
+              </span>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Add a concept in Keyboard Trainer
+              </p>
+            )}
+          </div>
+        </div>
+        {room && (
+          <>
+            <p className="formula font-mono">
+              {room.formula || room.shortNote || room.explanation}
+            </p>
+            {room.mnemonic && (
+              <p className="line-clamp-2 text-sm text-muted-foreground">
+                {room.mnemonic}
+              </p>
+            )}
+          </>
+        )}
+        {preview.source === 'pinned' && (
+          <a id="trainer-link" href={`/keyboard-trainer?key=${key.code}`}>
+            Open in Keyboard Trainer <ArrowUpRight size={15} />
+          </a>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function KeyCap({
   item: k,
   room,
   selected,
-  open,
+  pinned,
+  setPreview,
+  hover,
+  leave,
 }: {
   item: PhysicalKey
   room?: Room
   selected: boolean
-  open: () => void
+  pinned: boolean
+  setPreview: SetPreview
+  hover: () => void
+  leave: () => void
 }) {
   const label = labels[k.code] || k.label
   const tip = `${k.name}: ${room?.title || 'Empty'}`
@@ -54,12 +133,29 @@ export function KeyCap({
       id={'cap-' + k.code}
       data-status={room?.mastery}
       aria-label={tip}
-      aria-pressed={selected}
-      data-tip={tip}
+      aria-expanded={selected}
+      aria-controls={selected ? 'concept-preview' : undefined}
       style={placement(k)}
       className="cap"
-      onClick={open}
+      onPointerEnter={(e) => {
+        if (e.pointerType === 'mouse') hover()
+      }}
+      onPointerLeave={leave}
+      onFocus={(e) => {
+        if (e.currentTarget.matches(':focus-visible')) {
+          leave()
+          setPreview({ code: k.code, source: 'focus' })
+        }
+      }}
+      onClick={() => {
+        leave()
+        setPreview({ code: k.code, source: 'pinned' })
+      }}
       onKeyDown={(e) => {
+        if (pinned && e.key === 'Tab' && !e.shiftKey) {
+          e.preventDefault()
+          document.getElementById('trainer-link')?.focus()
+        }
         if (e.key.startsWith('Arrow')) {
           e.preventDefault()
           e.stopPropagation()
@@ -82,17 +178,51 @@ export function KeyCap({
 }
 export function KeyboardOverview({
   palace,
-  selected,
-  open,
+  preview,
+  setPreview,
   full,
   expand,
 }: {
   palace: Palace
-  selected: string
-  open: (code: string) => void
+  preview: Preview
+  setPreview: SetPreview
   full: boolean
   expand: () => void
 }) {
+  const timer = useRef<number | undefined>(undefined)
+  function leave() {
+    window.clearTimeout(timer.current)
+    setPreview((current) => (current?.source === 'hover' ? null : current))
+  }
+  function hover(code: string) {
+    window.clearTimeout(timer.current)
+    if (preview?.source === 'pinned') return
+    timer.current = window.setTimeout(
+      () => setPreview({ code, source: 'hover' }),
+      80,
+    )
+  }
+  useEffect(() => {
+    const cancelHover = () => window.clearTimeout(timer.current)
+    function dismiss(event: Event) {
+      cancelHover()
+      if (!(
+        event.target instanceof Element &&
+        event.target.closest('.cap, #trainer-link')
+      )) {
+        setPreview(null)
+      }
+    }
+    document.addEventListener('keydown', cancelHover, true)
+    document.addEventListener('pointerdown', dismiss)
+    document.addEventListener('focusin', dismiss)
+    return () => {
+      cancelHover()
+      document.removeEventListener('keydown', cancelHover, true)
+      document.removeEventListener('pointerdown', dismiss)
+      document.removeEventListener('focusin', dismiss)
+    }
+  }, [setPreview])
   return (
     <section className={full ? 'card overview expanded' : 'card overview'}>
       <div className="flex flex-wrap items-center gap-3">
@@ -109,6 +239,7 @@ export function KeyboardOverview({
           ))}
         </div>
         <button
+          id="fullscreen"
           aria-label={full ? 'Exit fullscreen' : 'Fullscreen'}
           onClick={expand}
           className="tool border"
@@ -127,11 +258,35 @@ export function KeyboardOverview({
               key={k.code}
               item={k}
               room={palace.rooms[k.code]}
-              selected={selected === k.code}
-              open={() => open(k.code)}
+              selected={preview?.code === k.code}
+              pinned={preview?.source === 'pinned' && preview.code === k.code}
+              setPreview={setPreview}
+              hover={() => hover(k.code)}
+              leave={leave}
             />
           ))}
         </div>
+      </div>
+      <div
+        aria-live="polite"
+        aria-atomic="true"
+        onKeyDown={(event) => {
+          if (!preview || event.key !== 'Tab') return
+          const index = keys.findIndex((key) => key.code === preview.code)
+          const next = keys[index + (event.shiftKey ? 0 : 1)]
+          if (next) {
+            event.preventDefault()
+            document.getElementById('cap-' + next.code)?.focus()
+          }
+        }}
+      >
+        {preview && (
+          <ConceptPreview
+            key={preview.code}
+            preview={preview}
+            room={palace.rooms[preview.code]}
+          />
+        )}
       </div>
     </section>
   )

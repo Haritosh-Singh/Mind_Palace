@@ -1,4 +1,12 @@
 @import 'tailwindcss' source('../');
+
+/* The web subset of JetBrains Mono omits operators such as set union. */
+@font-face {
+  font-family: 'JetBrains Mono Variable';
+  src: url('@fontsource/noto-sans-math/files/noto-sans-math-latin-400-normal.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+2200-2211, U+2213-2214, U+2216-22FF;
+}
 :root {
   --background: #fff;
   --surface: #fafafa;
@@ -326,6 +334,7 @@ main {
   --status: var(--accent);
 }
 .overview {
+  position: relative;
   padding: 16px;
 }
 .legend,
@@ -373,8 +382,8 @@ main {
   font-size: clamp(13px, 1.4cqw, 17px);
   font-weight: 500;
   transition:
-    transform 0.12s,
-    background 0.12s;
+    box-shadow 0.12s,
+    opacity 0.12s;
   line-height: 1;
 }
 .cap .small {
@@ -386,52 +395,118 @@ main {
   color: color-mix(in srgb, var(--status) var(--ink), var(--text));
   font-weight: 650;
 }
-.cap:hover {
-  border-color: var(--text);
+.board:has(.cap[aria-expanded='true']) .cap[aria-expanded='false'] {
+  opacity: 0.5;
+}
+.cap:is([aria-expanded='true'], :focus-visible) {
+  outline: 2px solid var(--white);
+  outline-offset: 0;
+  box-shadow:
+    0 0 0 3px var(--accent),
+    0 0 16px color-mix(in srgb, var(--accent) 68%, transparent);
+  z-index: 1;
+}
+.preview-anchor {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
   z-index: 2;
 }
-.cap:active {
-  transform: translateY(2px);
+.concept-card {
+  width: 360px;
+  max-width: 100%;
+  padding: 20px;
+  overflow-wrap: anywhere;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--border) 80%, var(--muted));
+  border-radius: 8px;
+  box-shadow:
+    0 12px 40px #0004,
+    0 3px 10px #0002;
+  animation: preview-in 120ms ease-out;
 }
-.cap[aria-pressed='true'] {
-  outline: 2px solid var(--text);
-  box-shadow: 0 0 14px var(--accent);
-  background: var(--accent);
-  color: var(--white);
+@keyframes preview-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
 }
-.cap:hover:after {
-  content: attr(data-tip);
-  position: absolute;
-  bottom: calc(100% + 6px);
-  width: max-content;
-  max-width: 220px;
-  padding: 7px 10px;
-  background: var(--text);
-  color: var(--background);
-  font: 500 12px/1.4 'Inter Variable';
+.preview-cap {
+  display: grid;
+  place-items: center;
+  min-width: 52px;
+  height: 52px;
+  padding-inline: 10px;
+  font-size: 26px;
+  font-weight: 600;
+  background: var(--surface);
+  border: 1px solid var(--status, var(--border));
+  border-bottom-width: 4px;
+  border-radius: 7px;
+}
+.preview-cap[data-long='true'] {
+  font-size: 15px;
+}
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   border-radius: 5px;
-  pointer-events: none;
+  padding: 2px 7px;
+  font-size: 12px;
+  font-weight: 550;
+  background: color-mix(in srgb, var(--status) 12%, transparent);
+  color: color-mix(in srgb, var(--status) 55%, var(--text));
 }
-.cap:nth-child(-n + 16):after {
-  top: calc(100% + 5px);
-  bottom: auto;
+.formula:not(:empty) {
+  margin: 16px 0 10px;
+  font-size: 19px;
+  line-height: 1.45;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
-.cap:is(
-    #cap-KeyQ,
-    #cap-KeyA,
-    #cap-KeyZ,
-    #cap-Digit1,
-    #cap-Digit2,
-    #cap-Tab,
-    #cap-CapsLock,
-    #cap-ShiftLeft,
-    #cap-ControlLeft,
-    [style^='grid-column: 1 /']
-  ):after {
-  left: 0;
+#trainer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: auto;
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 550;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
-.cap:nth-last-child(-n + 17):after {
-  right: 0;
+#trainer-link:hover {
+  text-decoration-color: var(--accent);
+}
+@media (max-width: 767px) {
+  .preview-anchor {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+  }
+  .concept-card {
+    width: 100%;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 -6px 32px #0003;
+  }
+  .overview.expanded {
+    padding-bottom: min(260px, 35dvh);
+  }
+  .cap {
+    scroll-margin-inline: 6px;
+  }
+  #trainer-link {
+    min-height: 36px;
+  }
 }
 .expanded {
   position: fixed;
@@ -472,7 +547,6 @@ body:has(.expanded) {
 .mode h3 {
   font-size: 15px;
 }
-.detail,
 dialog {
   background: var(--surface);
   color: var(--text);
@@ -480,33 +554,6 @@ dialog {
   padding: 0;
   overflow: auto;
 }
-.detail {
-  position: fixed;
-  inset: 0 0 0 auto;
-  width: min(100%, 380px);
-  z-index: 4;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 24px;
-  animation: slide 0.16s ease-out;
-  overflow-wrap: anywhere;
-}
-.detail form,
-.detail label {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  font-size: 14px;
-}
-.detail label {
-  gap: 5px;
-}
-.detail p {
-  white-space: pre-wrap;
-}
-textarea,
-.detail select,
 dialog input {
   border: 1px solid var(--border);
   background: var(--background);
@@ -529,40 +576,6 @@ dialog::backdrop {
   height: 100dvh;
   max-height: none;
   border-radius: 0;
-}
-@media (min-width: 1024px) {
-  body:has(.detail) .rail {
-    display: none;
-  }
-  body:has(.detail) main {
-    margin-right: 380px;
-    padding-inline: 16px;
-  }
-  body:has(.detail) .expanded {
-    right: 380px;
-  }
-  body:has(.detail) .overview {
-    padding-inline: 16px;
-  }
-  body:has(.detail) header {
-    margin-right: 380px;
-  }
-  body:has(.detail) .mode {
-    padding: 12px;
-    gap: 8px;
-  }
-  body:has(.detail) .mode > svg {
-    display: none;
-  }
-  body:has(.detail) header .tool:first-child {
-    display: none;
-  }
-}
-@keyframes slide {
-  from {
-    opacity: 0;
-    transform: translateX(16px);
-  }
 }
 @media (min-width: 640px) {
   .search {

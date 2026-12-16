@@ -3,6 +3,7 @@ import { Router, type Navigator, type To } from 'react-router-dom'
 import { study } from '../utils/studyUrl'
 
 function readPage() {
+  if (window.location.pathname === '/keyboard-trainer') return '/trainer'
   return '/' + (new URLSearchParams(window.location.search).get('page') ?? '')
 }
 
