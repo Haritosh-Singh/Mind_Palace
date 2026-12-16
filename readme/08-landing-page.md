@@ -1,6 +1,24 @@
 # KeyPalace landing page
 
-- `src/pages/Home.tsx` is shared by the public Next export at `/` and the standalone Vite entry. Open dashboard leads to `/dashboard` in the export and `#/` in standalone Vite. The existing React Router study views and offline home stay available under `/study/`.
-- `src/components/landing/Keyboard3D.tsx` uses the existing 104-key geometry in `src/data/keyLayout.ts`. CSS keycaps and transforms avoid a WebGL bundle. Real key presses use `event.code` without cancelling browser shortcuts. The examples and heatmap are illustrative, not personal progress.
-- The Method of Loci copy and study links live in `src/data/methodOfLoci.ts`. The cited studies concern spatial memory and mnemonic training, not a trial of KeyPalace.
-- Inter and JetBrains Mono are served locally. The landing page scopes its dark palette separately from dashboard preferences. Small screens show flat letter keys. Reduced motion removes floating, tilt, transitions, reveals and key sequencing, leaving the first four keys highlighted.
+## Run and verify
+
+Use Node.js 24 or newer. Run `npm ci` and `npm run dev` from the repository root. Open the local URL printed by Next.js. For the exported site run `npm run build` followed by `npm run preview`.
+
+The Next.js export at `/` and the standalone Vite app share `src/pages/Home.tsx`. Dashboard links go to `/dashboard` in Next and `?page=` in standalone Vite. The study app still lives under `/study/`. Legacy bookmarks are forwarded from the landing page.
+
+Run `npm run lint`, `npm test`, `npm run test:browser` and `npm run build`. Both build commands run TypeScript. Browser tests use Chrome by default. Set `CHROME_PATH` to a local Chromium executable to use another installation.
+
+## Keyboard and motion
+
+- `KeyVisuals.tsx` renders the existing 104-key geometry from `src/data/keyLayout.ts`. The hero uses native buttons and a single tab stop. The story uses the same geometry without interactive controls. On phones the interactive boards show the 26 letters to keep touch targets usable.
+- `Keyboard3D.tsx` uses CSS perspective and spring-driven pointer tilt. The line to the concept follows the selected key. `demo.ts` listens for physical keys only while the demonstration is visible. It leaves form controls, editing and browser shortcuts alone.
+- `ScrollStory.tsx` uses native scrolling. A CSS sticky viewport sits inside a track of 3.4 viewport heights (340vh), shortened to 255svh on phones. Motion measures the track from top alignment to bottom alignment with `useScroll`. A damped `useSpring` smooths the value. `useTransform` maps it to camera position, key dimming, the formula, the SVG parabola and the final highlights. The heading changes at 20% intervals. The keyboard is memoized and the continuous values update outside React renders.
+- The pause control, reduced-motion setting and short windows expose the full five-step explanation without pinning. A text version is also available to screen readers during the animation.
+- `Sections.tsx` connects the hands-on steps, the memory route and dashboard. The two lazy-loaded WebP captures show the actual dark dashboard in a clean browser profile with starter Mathematics data. To refresh them, capture `/dashboard` at 1376 × 964 and 440 × 790 CSS pixels with a device scale factor of 1.5. The preview never reads personal study data.
+- `Features.tsx` uses example concepts and mastery states. Its heatmap has symbols, a legend, keyboard navigation and live text. Landing demonstrations do not save rooms or change review schedules.
+
+## Sources and licensing
+
+The existing Maguire and Dresler references in `src/data/methodOfLoci.ts` cover spatial memory and mnemonic training. They do not test KeyPalace.
+
+The page uses the existing Framer Motion and Lucide dependencies, custom CSS and inline SVG. The three locally served Fontsource families are Space Grotesk, Geist and IBM Plex Mono. The SIL Open Font License 1.1 and copyright notices are in `src/components/landing/fonts.css`. No React Bits components, smooth-scroll libraries, paid services or third-party screenshots are used.

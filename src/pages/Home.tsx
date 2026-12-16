@@ -1,56 +1,102 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { ArrowDown, ArrowRight, ArrowUpRight, Castle, Menu, X } from 'lucide-react'
-import { MotionConfig } from 'framer-motion'
+import { useEffect, useState, type CSSProperties } from 'react'
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, Castle, Menu, Mouse, X } from 'lucide-react'
+import { motion, MotionConfig } from 'framer-motion'
 import { Keyboard3D } from '../components/landing/Keyboard3D'
-import { Features, HeatmapPreview, HowItWorks, MethodOfLoci } from '../components/landing/Sections'
+import { DashboardShowcase, HowItWorks, MethodOfLoci } from '../components/landing/Sections'
+import { ScrollStory } from '../components/landing/ScrollStory'
+import { Features, HeatmapPreview } from '../components/landing/Features'
+import { useMedia } from '../components/landing/demo'
 import { study } from '../utils/studyUrl'
-import '@fontsource-variable/jetbrains-mono'
+import '../components/landing/fonts.css'
 import '../components/landing/landing.css'
 
 function Brand() {
   return (
     <a href="#top" className="kp-brand inline-flex items-center gap-2.5" aria-label="KeyPalace home">
-      <span><Castle size={23} aria-hidden /></span>KeyPalace
+      <span><Castle size={22} aria-hidden /></span>KeyPalace
     </a>
   )
 }
 
+const links = [
+  ['how-it-works', 'How it works'], ['science', 'The science'],
+  ['features', 'Features'], ['heatmap', 'Heatmap'],
+]
+
 function Header({ dashboard }: { dashboard: string }) {
   const [open, setOpen] = useState(false)
+  const [active, setActive] = useState('')
+  const [floating, setFloating] = useState(false)
+  useEffect(() => {
+    const sections = links.map(([id]) => document.getElementById(id)!)
+    function sync() {
+      setFloating(window.scrollY > 28)
+      const current = sections.find(section => {
+        const box = section.getBoundingClientRect()
+        return box.top <= innerHeight * .4 && box.bottom > innerHeight * .4
+      })
+      setActive(current?.id ?? '')
+    }
+    sync()
+    window.addEventListener('scroll', sync, { passive: true })
+    return () => window.removeEventListener('scroll', sync)
+  }, [])
   return (
-    <header className="kp-header" onKeyDown={e => {
-      if (open && e.key === 'Escape') {
-        setOpen(false)
-        document.getElementById('kp-toggle')?.focus()
-      }
-    }}>
-      <div className="kp-wrap flex items-center justify-between">
+    <header className="kp-header" data-float={floating || open}
+      onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}
+      onKeyDown={e => {
+        if (open && e.key === 'Escape') {
+          setOpen(false)
+          document.getElementById('kp-toggle')?.focus()
+        }
+      }}>
+      <div className="kp-header-inner flex items-center justify-between">
         <Brand />
-        <nav aria-label="Page sections" id="kp-menu" data-open={open} onClick={() => setOpen(false)}>
-          <a href="#how-it-works">How it works</a>
-          <a href="#science">The science</a>
-          <a href="#features">Features</a>
-          <a href="#heatmap">Heatmap</a>
-        </nav>
-        <div className="flex items-center gap-3">
-          <a href={dashboard} className="kp-btn kp-open">Open dashboard <ArrowUpRight size={17} aria-hidden /></a>
-          <button type="button" aria-controls="kp-menu" aria-label="Toggle navigation" id="kp-toggle" aria-expanded={open} className="md:hidden" onClick={() => setOpen(!open)}>
+        <div className="kp-nav-actions flex items-center">
+          <a href={dashboard} className="kp-btn kp-open">Open dashboard <ArrowUpRight size={16} aria-hidden /></a>
+          <button type="button" aria-controls="kp-menu" aria-label="Toggle navigation" id="kp-toggle"
+            aria-expanded={open} onClick={() => setOpen(!open)}>
             {open ? <X /> : <Menu />}
           </button>
         </div>
+        <nav aria-label="Page sections" id="kp-menu" data-open={open} onClick={() => setOpen(false)}>
+          {links.map(([id, title]) => <a key={id} href={'#' + id} aria-current={active === id ? 'location' : undefined}>{title}</a>)}
+        </nav>
       </div>
     </header>
   )
 }
 
-function Start({ href }: { href: string }) {
-  return <a className="kp-btn kp-primary" href={href}>Start Building Your Palace <ArrowRight size={18} aria-hidden /></a>
+function Start({ href, paused }: { href: string; paused: boolean }) {
+  return (
+    <motion.a className="kp-btn kp-primary" href={href} whileHover={paused ? {} : { scale: 1.035 }}
+      whileTap={paused ? {} : { scale: .98 }} transition={{ type: 'spring', stiffness: 300, damping: 17 }}>
+      Start building your palace <ArrowRight size={18} aria-hidden />
+    </motion.a>
+  )
+}
+
+function Headline() {
+  let delay = 0
+  return (
+    <h1 id="hero-title">
+      {['Turn your', 'keyboard into a', 'memory palace.'].map(line =>
+        <span className="kp-line" key={line}>
+          {line.split(' ').map(word =>
+            <span key={word} style={{ animationDelay: (delay++ * 55) + 'ms' } as CSSProperties}>{word} </span>
+          )}
+        </span>
+      )}
+    </h1>
+  )
 }
 
 export default function Home({ dashboard = '/dashboard' }: { dashboard?: string }) {
   const [paused, setPaused] = useState(false)
+  const reduced = useMedia('(prefers-reduced-motion: reduce)')
+  const still = paused || reduced
   useEffect(() => {
     if (dashboard !== '/dashboard') return
     function followBookmark() {
@@ -65,32 +111,39 @@ export default function Home({ dashboard = '/dashboard' }: { dashboard?: string 
   }, [dashboard])
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div className="kp font-sans" id="top" data-paused={paused}>
+    <MotionConfig reducedMotion={still ? 'always' : 'user'}>
+      <div className="kp" id="top" data-paused={still}>
         <Header dashboard={dashboard} />
         <main>
-          <section className="kp-hero kp-wrap" aria-labelledby="hero-title">
-            <div className="kp-copy">
-              <h1 id="hero-title">Turn your<br />keyboard into a<br /><em>memory palace.</em></h1>
-              <p>Map formulas and concepts to the 104 keys on your exam keyboard. When you draw a blank, a glance at a key can bring it back.</p>
-              <div className="kp-actions flex flex-wrap gap-3">
-                <Start href={dashboard} />
-                <a className="kp-btn" href="#how-it-works">How it works <ArrowDown size={17} aria-hidden /></a>
+          <section className="kp-hero" aria-labelledby="hero-title">
+            <div className="kp-hero-inner kp-wrap">
+              <div className="kp-copy">
+                <div className="kp-label"><i />The method of loci</div>
+                <Headline />
+                <p>Map formulas and ideas to the 104 keys on your keyboard. In the exam, let each key bring a concept back to mind.</p>
+                <div className="kp-actions flex flex-wrap gap-3">
+                  <Start href={dashboard} paused={still} />
+                  <a className="kp-btn" href="#demo">See the demo <ArrowDown size={16} aria-hidden /></a>
+                </div>
               </div>
+              <Keyboard3D paused={still} onPause={() => setPaused(!paused)} />
             </div>
-            <Keyboard3D paused={paused} onPause={() => setPaused(!paused)} />
+            <a href="#demo" className="kp-explore"><Mouse size={17} aria-hidden />Scroll to explore</a>
           </section>
+          <ScrollStory paused={still} />
           <HowItWorks />
-          <MethodOfLoci />
+          <MethodOfLoci paused={still} />
           <Features />
+          <DashboardShowcase dashboard={dashboard} paused={still} />
           <HeatmapPreview />
+          <section className="kp-close kp-section" aria-labelledby="closing-title">
+            <div className="kp-last-cap" aria-hidden><kbd className="kp-float">Q</kbd></div>
+            <h2 id="closing-title">Start with one key.</h2>
+            <Start href={dashboard} paused={still} />
+          </section>
         </main>
-        <footer className="kp-section text-center">
-          <div className="kp-wrap">
-            <h2>Start with one key.</h2>
-            <Start href={dashboard} />
-            <div className="kp-end flex items-center justify-between"><Brand /><a href="#top">Back to top</a></div>
-          </div>
+        <footer className="kp-end kp-wrap flex items-center justify-between">
+          <Brand /><a href="#top">Back to top <ArrowUp size={15} aria-hidden /></a>
         </footer>
       </div>
     </MotionConfig>
