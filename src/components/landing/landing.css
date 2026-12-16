@@ -17,7 +17,7 @@
 .kp main { display: block; margin: 0; padding: 0; max-width: none; }
 .kp .font-mono { font-family: 'JetBrains Mono Variable', monospace; }
 .kp :focus-visible { outline: 2px solid var(--white); outline-offset: 4px; }
-.kp-wrap { width: min(88%, 1296px); margin-inline: auto; }
+.kp-wrap { width: min(92%, 1800px); margin-inline: auto; }
 .kp-header { position: relative; z-index: 3; border-bottom: 1px solid var(--border); }
 .kp-header .kp-wrap { min-height: 82px; }
 .kp-brand { font-size: 23px; font-weight: 710; letter-spacing: -.05em; }
@@ -51,7 +51,7 @@
   padding-block: clamp(72px, 6.5vw, 110px) clamp(72px, 6.8vw, 114px);
 }
 .kp h1 {
-  font-size: clamp(46px, 5.08vw, 75px);
+  font-size: clamp(46px, 5.08vw, 96px);
   line-height: 1.055;
   font-weight: 690;
   letter-spacing: -.062em;
