@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState, type ReactNode } from 'react'
 import { Router, type Navigator, type To } from 'react-router-dom'
-import { study } from '../utils/studyUrl'
+import { study, subscribeToNavigation } from '../utils/studyUrl'
 
 function readPage() {
   if (window.location.pathname === '/keyboard-trainer') return '/trainer'
@@ -8,17 +8,14 @@ function readPage() {
 }
 
 function createHref(to: To) {
-  return study(typeof to === 'string' ? to : to.pathname ?? '/')
+  const path = typeof to === 'string' ? to : to.pathname ?? '/'
+  return study(path, import.meta.env.BASE_URL !== '/study/')
 }
 
 // Keep every study view reloadable from the same static document without hash selectors.
 export function StudyRouter({ children }: { children: ReactNode }) {
   const [page, setPage] = useState(readPage)
-  useLayoutEffect(() => {
-    const sync = () => setPage(readPage())
-    window.addEventListener('popstate', sync)
-    return () => window.removeEventListener('popstate', sync)
-  }, [])
+  useLayoutEffect(() => subscribeToNavigation(() => setPage(readPage())), [])
 
   const [navigator] = useState<Navigator>(() => ({
     createHref,

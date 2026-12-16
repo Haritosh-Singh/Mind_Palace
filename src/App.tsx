@@ -9,7 +9,7 @@ import { QuizPage } from './pages/QuizPage'
 import { Recall } from './pages/Recall'
 import { lazy, Suspense, useEffect, useSyncExternalStore } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { KeyRoom } from './components/KeyRoom/KeyRoom'
 import { useSearchShortcut } from './hooks/useSearchShortcut'
@@ -19,9 +19,8 @@ import { Palaces } from './pages/Palaces'
 import { usePrefs, useUI } from './store/palaceStore'
 import { loadPalaces } from './utils/db'
 import { StudyRouter } from './components/StudyRouter'
+import { study, subscribeToNavigation } from './utils/studyUrl'
 import './App.css'
-
-const AppRouter = import.meta.env.BASE_URL === '/study/' ? StudyRouter : HashRouter
 
 function App() {
   const { active, dark } = usePrefs()
@@ -50,7 +49,7 @@ function App() {
     )
   const workspace = { palaces, palace }
   return (
-    <AppRouter>
+    <StudyRouter>
       <Layout workspace={workspace} now={now}>
         <Routes>
           <Route path="/" element={<StudyHome workspace={workspace} now={now} />} />
@@ -75,22 +74,19 @@ function App() {
           {message}
         </div>
       )}
-    </AppRouter>
+    </StudyRouter>
   )
 }
 
 const Home = import.meta.env.BASE_URL === '/study/' ? null : lazy(() => import('./pages/Home'))
 
-function subscribe(listener: () => void) {
-  window.addEventListener('hashchange', listener)
-  return () => window.removeEventListener('hashchange', listener)
-}
-
 export function Standalone() {
-  const inStudy = useSyncExternalStore(subscribe, () => location.hash.startsWith('#/'))
+  const inStudy = useSyncExternalStore(subscribeToNavigation, () =>
+    new URLSearchParams(location.search).has('page'),
+  )
   return inStudy || !Home ? <App /> : (
     <Suspense>
-      <Home dashboard="#/" />
+      <Home dashboard={study('/', true)} />
     </Suspense>
   )
 }

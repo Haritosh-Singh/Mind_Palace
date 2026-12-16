@@ -27,17 +27,33 @@ async function visit(t, path = '', viewport = { width: 1280, height: 850 }) {
     assert.deepEqual(errors, [])
   })
   page.setDefaultTimeout(6000)
-  await page.goto(url + '#/' + path)
+  await page.goto(url + '?page=' + path)
   await page.locator('main').waitFor()
   const click = (name) => page.getByRole('button', { name, exact: typeof name === 'string' }).click()
   const see = (text) => page.getByText(text, { exact: true }).first().waitFor()
   const key = (code) => page.locator('[data-code="' + code + '"]')
   const closed = () => page.locator('dialog').waitFor({ state: 'detached' })
   const go = async (path) => {
-    await page.goto(url + '#/' + path)
+    await page.goto(url + '?page=' + path)
   }
   return { page, click, see, key, closed, go }
 }
+
+test('trainer links and legacy bookmarks resolve without route hashes', async (t) => {
+  const { page, see } = await visit(t)
+  assert.equal(await page.locator('a[href^="#/"]').count(), 0)
+  await page.getByRole('link', { name: 'Keyboard Trainer', exact: true }).click()
+  await see('Saved rooms')
+  assert.equal(page.url(), url + '?page=trainer')
+  await page.goBack()
+  await page.locator('nav a.active[title="Dashboard"]').waitFor()
+  await page.evaluate(() => { location.hash = '/trainer' })
+  await see('Saved rooms')
+  assert.equal(page.url(), url + '?page=trainer')
+  await page.goto(url + '#/trainer')
+  await see('Saved rooms')
+  assert.equal(page.url(), url + '?page=trainer')
+})
 
 test('each of 104 clickable keys opens its own room', async (t) => {
   const { page, key, closed } = await visit(t)
@@ -245,7 +261,7 @@ test('phone and tablet have no page overflow, last key and menu accessible', asy
     ]) {
       await go(path)
       await page.waitForFunction(
-        (path) => document.querySelector('nav a.active')?.getAttribute('href') === '#/' + path,
+        (path) => document.querySelector('nav a.active')?.getAttribute('href') === '?page=' + path,
         path,
       )
       assert.ok(
@@ -270,7 +286,10 @@ test('phone and tablet have no page overflow, last key and menu accessible', asy
 })
 
 test('three successful recalls earn mastery and a forgotten answer resets it', async (t) => {
-  const { page, click, closed, key, go } = await visit(t)
+  const { page, click, closed, key, go } = await visit(t, 'progress')
+  const mastered = page.locator('.stat').filter({ hasText: 'Mastered keys' }).locator('strong')
+  const initialCount = Number(await mastered.innerText())
+  await go('')
   await click('Expand keyboard')
   await page.keyboard.press('Escape')
   await page.getByLabel('Expand keyboard').waitFor()
@@ -281,11 +300,7 @@ test('three successful recalls earn mastery and a forgotten answer resets it', a
   }
   await page.locator('[data-code="KeyQ"].green').waitFor()
   await go('progress')
-  await page
-    .locator('.stat')
-    .filter({ hasText: 'Mastered keys' })
-    .getByText('1', { exact: true })
-    .waitFor()
+  assert.equal(Number(await mastered.innerText()), initialCount + 1)
   await key('KeyQ').click()
   await click('Forgot')
   await closed()
