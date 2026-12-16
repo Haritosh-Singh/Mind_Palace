@@ -22,7 +22,9 @@ import {
 import { useTheme } from 'next-themes'
 import { Button } from './ui/button'
 import { usePrefs } from '../../src/store/palaceStore'
-export const study = (path: string) => `/study/index.html#/${path}`
+import { study } from '../../src/utils/studyUrl'
+
+export { study }
 const links: [string, string, LucideIcon, string?][] = [
   ['', 'Dashboard', LayoutDashboard],
   ['palaces', 'My Palaces', Layers],
