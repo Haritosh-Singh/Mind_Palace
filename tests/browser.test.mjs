@@ -306,3 +306,108 @@ test('three successful recalls earn mastery and a forgotten answer resets it', a
   await closed()
   await page.locator('[data-code="KeyQ"].red').waitFor()
 })
+
+async function landing(t, settings = {}) {
+  const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, ...settings })
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  t.after(async () => {
+    await page.close()
+    assert.deepEqual(errors, [])
+  })
+  page.setDefaultTimeout(8000)
+  await page.goto(url)
+  await page.locator('.kp-demo .kp-letter').first().waitFor()
+  return page
+}
+
+test('landing keyboard pairs physical and virtual keys without stealing shortcuts or typed input', async t => {
+  const page = await landing(t)
+  const status = page.locator('.kp-tooltip')
+  assert.equal(await page.locator('.kp-demo .kp-cap').count(), 104)
+  await page.locator('.kp-demo').hover()
+  await page.locator('.kp-demo [data-code="KeyA"]').click()
+  assert.match(await status.innerText(), /Area of a circle/)
+  await page.keyboard.press('Control+a')
+  await page.evaluate(() => {
+    const input = document.createElement('input')
+    document.body.prepend(input)
+    input.focus()
+  })
+  await page.keyboard.type('quiet')
+  assert.equal(await page.locator('input').inputValue(), 'quiet')
+  assert.match(await status.innerText(), /Area of a circle/)
+  await page.locator('input').evaluate(input => input.remove())
+  await page.keyboard.press('q')
+  await page.locator('.kp-tooltip').getByText('Quadratic formula', { exact: false }).first().waitFor()
+  assert.match(await status.textContent(), /√\(b² − 4ac\)/)
+  await page.locator('.kp-demo [data-code="KeyQ"]').focus()
+  await page.keyboard.press('ArrowRight')
+  assert.equal(await page.locator(':focus').getAttribute('data-code'), 'KeyW')
+  await page.getByRole('button', { name: 'Pause animations' }).click()
+  await page.locator('.kp-summary').waitFor()
+  await page.getByRole('button', { name: 'Resume animations' }).click()
+  await page.locator('.kp-sticky').waitFor()
+})
+
+test('the five story stages work in both directions and the examples respond to input', async t => {
+  const page = await landing(t)
+  await page.locator('.kp-actions a[href="#demo"]').click()
+  for (const step of [0, 1, 2, 3, 4, 3, 2, 1, 0]) {
+    await page.locator('.kp-track').evaluate((el, n) => {
+      const start = scrollY + el.getBoundingClientRect().top
+      scrollTo(0, start + (el.offsetHeight - innerHeight) * (n + .55) / 5)
+    }, step)
+    await page.locator('.kp-sticky[data-step="' + step + '"]').waitFor()
+    if (step === 3) {
+      await page.waitForFunction(() => getComputedStyle(document.querySelector('.kp-memory')).opacity > .95)
+    }
+  }
+  await page.locator('#kp-menu a[href="#how-it-works"]').click()
+  await page.locator('.kp-pick').getByText('E', { exact: true }).click()
+  await page.locator('.kp-recall').click()
+  assert.match(await page.locator('.kp-recall').textContent(), /iπ/)
+  await page.getByText('Active recall', { exact: true }).click()
+  assert.equal(await page.locator('.kp-science details[open]').count(), 2)
+  await page.locator('.kp-mini').getByText('A', { exact: true }).click()
+  assert.match(await page.locator('.kp-mini small').innerText(), /Area of a circle/)
+  await page.getByRole('button', { name: 'Next key' }).click()
+  assert.match(await page.locator('.kp-revision').innerText(), /Ready for revision/)
+  await page.locator('.kp-sync').scrollIntoViewIfNeeded()
+  await page.keyboard.press('p')
+  await page.locator('.kp-sync kbd').getByText('P', { exact: true }).waitFor()
+  await page.locator('#kp-menu a[href="#heatmap"]').click()
+  const heatmap = page.locator('.kp-heat')
+  await heatmap.locator('[data-code="KeyE"]').hover()
+  await page.locator('.kp-readout').getByText('Review due').waitFor()
+  await heatmap.locator('[data-code="KeyQ"]').focus()
+  await page.keyboard.press('ArrowDown')
+  await page.locator('.kp-readout').getByText('Mastered').waitFor()
+  await page.locator('.kp-close a').click()
+  await page.locator('nav a.active[title="Dashboard"]').waitFor()
+})
+
+test('compact and reduced-motion landing pages expose a static demo and touch navigation', async t => {
+  const page = await landing(t, { hasTouch: true, reducedMotion: 'reduce' })
+  await page.locator('.kp-summary').waitFor()
+  assert.equal(await page.locator('.kp-summary li').count(), 5)
+  assert.equal(await page.locator('.kp-track').count(), 0)
+  assert.equal(await page.locator('.kp-demo .kp-float').evaluate(el => getComputedStyle(el).animationName), 'none')
+  for (const width of [1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 })
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    assert.ok(await page.locator('#hero-title').evaluate(el => el.scrollWidth <= el.clientWidth))
+  }
+  assert.equal(await page.locator('.kp-demo .kp-cap:visible').count(), 26)
+  await page.locator('.kp-demo [data-code="KeyD"]').tap()
+  assert.match(await page.locator('.kp-tooltip').innerText(), /Derivative power rule/)
+  await page.locator('#kp-toggle').tap()
+  await page.keyboard.press('Escape')
+  assert.equal(await page.locator('#kp-toggle').getAttribute('aria-expanded'), 'false')
+  await page.locator('#kp-toggle').tap()
+  await page.locator('#kp-menu a[href="#heatmap"]').tap()
+  await page.locator('.kp-heat [data-code="KeyA"]').tap()
+  assert.match(await page.locator('.kp-readout').innerText(), /Mastered/)
+  await page.locator('.kp-open').tap()
+  await page.locator('[data-code="KeyA"].cap').waitFor()
+})
