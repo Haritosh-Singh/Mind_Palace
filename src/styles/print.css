@@ -1,0 +1,65 @@
+.sheet {
+  display: none;
+}
+@page {
+  margin: 12mm;
+}
+@media print {
+  :root {
+    color-scheme: light;
+  }
+  body,
+  body:has(dialog[open], .mobile-nav, .expanded) {
+    overflow: visible;
+    color: #141522;
+    background: white;
+  }
+  #root > :not(.sheet) {
+    display: none;
+  }
+  .sheet {
+    display: block;
+    print-color-adjust: exact;
+    --text: #181825;
+    --muted: #404050;
+  }
+  .sheet .keyboard-scroll {
+    overflow: visible;
+    margin: 12px 0 24px;
+    break-inside: avoid;
+  }
+  .sheet .keyboard-frame {
+    min-width: 0;
+  }
+  .sheet .legend {
+    margin: 12px 0;
+  }
+  .sheet .cap span {
+    color: #111;
+    box-shadow: none;
+    border-radius: 4px;
+    border-color: #858591;
+  }
+  .sheet .gray span {
+    background: #f5f5f8;
+  }
+  .sheet .red span {
+    background: #ffd4d4;
+  }
+  .sheet .yellow span {
+    background: #ffedb7;
+  }
+  .sheet .green span {
+    background: #c0efd3;
+  }
+  .sheet article {
+    display: grid;
+    grid-template-columns: 28mm 1fr;
+    break-inside: avoid;
+    padding: 10px 0;
+    border-top: 1px solid #ddd;
+  }
+  .sheet p {
+    white-space: pre-wrap;
+  }
+}

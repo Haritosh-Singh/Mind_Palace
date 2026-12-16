@@ -1,0 +1,83 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Zap } from 'lucide-react'
+import { PageTitle, PalacePicker } from '../components/Common'
+import { Quiz } from '../components/Quiz/Quiz'
+import { difficulties, type Room, type Workspace } from '../types'
+
+function sample(rooms: Room[], count: number) {
+  const queue = [...rooms]
+  for (let i = queue.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    const temp = queue[j]
+    queue[j] = queue[i]
+    queue[i] = temp
+  }
+  return queue.slice(0, count)
+}
+
+export function QuizPage({ workspace }: { workspace: Workspace }) {
+  const [queue, setQueue] = useState<Room[]>([])
+  const [difficulty, setDifficulty] = useState('All levels')
+  const [length, setLength] = useState(5)
+  const rooms = Object.values(workspace.palace.rooms)
+  const pool = rooms.filter((r) => difficulty === 'All levels' || r.difficulty === difficulty)
+  const count = Math.min(length, pool.length)
+  if (queue.length)
+    return <Quiz palace={workspace.palace} title="Quiz mode" queue={queue} finish={() => setQueue([])} />
+  return (
+    <>
+      <PageTitle title="Quiz mode" sub="Test yourself on a random selection of keys." />
+      <section className="card stack narrow">
+        <div className="mode-icon orange">
+          <Zap />
+        </div>
+        <h2>Set up your quiz</h2>
+        <label>
+          Palace
+          <PalacePicker workspace={workspace} />
+        </label>
+        <div className="form-grid">
+          <label>
+            Difficulty
+            <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
+              <option>All levels</option>
+              {difficulties.map((d) => (
+                <option key={d}>{d}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Quiz length
+            <select value={count} disabled={!count} onChange={(e) => setLength(Number(e.target.value))}>
+              {Array.from({ length: pool.length }, (_, i) => (
+                <option value={i + 1} key={i}>
+                  {i + 1} {i === 0 ? 'key' : 'keys'}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {count ? (
+          <>
+            <p className="muted">{pool.length} available. Each “Remembered” answer earns one point.</p>
+            <button className="primary self-start" onClick={() => setQueue(sample(pool, count))}>
+              Start quiz
+            </button>
+          </>
+        ) : (
+          <p>
+            No matching rooms.{' '}
+            {rooms.length ? (
+              'Try another difficulty.'
+            ) : (
+              <Link className="link" to="/trainer">
+                Add a room
+              </Link>
+            )}
+          </p>
+        )}
+      </section>
+    </>
+  )
+}

@@ -1,0 +1,293 @@
+import assert from 'node:assert/strict'
+import { test, before, after } from 'node:test'
+import { readFile } from 'node:fs/promises'
+import { chromium } from 'playwright-core'
+import { preview } from 'vite'
+
+let server, browser, url
+before(async () => {
+  server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false } })
+  url = server.resolvedUrls.local[0]
+  browser = await chromium.launch(
+    process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' },
+  )
+})
+after(async () => {
+  await browser?.close()
+  await server?.close()
+})
+
+async function visit(t, path = '', viewport = { width: 1280, height: 850 }) {
+  const page = await browser.newPage({ viewport })
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('dialog', (dialog) => dialog.accept())
+  t.after(async () => {
+    await page.close()
+    assert.deepEqual(errors, [])
+  })
+  page.setDefaultTimeout(6000)
+  await page.goto(url + '#/' + path)
+  await page.locator('main').waitFor()
+  const click = (name) => page.getByRole('button', { name, exact: typeof name === 'string' }).click()
+  const see = (text) => page.getByText(text, { exact: true }).first().waitFor()
+  const key = (code) => page.locator('[data-code="' + code + '"]')
+  const closed = () => page.locator('dialog').waitFor({ state: 'detached' })
+  const go = async (path) => {
+    await page.goto(url + '#/' + path)
+  }
+  return { page, click, see, key, closed, go }
+}
+
+test('each of 104 clickable keys opens its own room', async (t) => {
+  const { page, key, closed } = await visit(t)
+  const codes = await page.locator('.cap').evaluateAll((list) => list.map((item) => item.dataset.code))
+  assert.equal(new Set(codes).size, 104)
+  for (const code of codes) {
+    await key(code).click()
+    await page.locator('dialog[open]').waitFor()
+    assert.equal(await key(code).getAttribute('aria-pressed'), 'true')
+    await page.keyboard.press('Escape')
+    await closed()
+  }
+})
+
+test('physical input, room CRUD, image, reload, subject isolation and shortcuts', async (t) => {
+  const { page, click, see, key, closed, go } = await visit(t, 'trainer')
+  const keyboard = page.keyboard
+  const title = page.getByLabel('Title', { exact: true })
+  await keyboard.down('Control')
+  await keyboard.press('a')
+  assert.equal(await key('ControlLeft').evaluate((el) => el.classList.contains('pressed')), true)
+  await keyboard.up('Control')
+  assert.equal(await page.locator('dialog').count(), 0)
+  await keyboard.press('w')
+  await title.fill('Testing W')
+  await keyboard.type(' test')
+  assert.equal(await title.inputValue(), 'Testing W test')
+  await page.getByLabel('Formula or concept').fill('Hello')
+  await page.locator('dialog input[type=file]').setInputFiles('public/icons/icon-192.png')
+  await page.locator('.thumb').waitFor()
+  await click('Save changes')
+  await closed()
+  await page.reload()
+  await key('KeyW').click()
+  await see('Hello')
+  await page.locator('dialog img').waitFor()
+  await click('Edit room')
+  await title.fill('Updated')
+  await click('Save changes')
+  await closed()
+  await page.getByLabel('Active palace').selectOption({ label: 'Physics' })
+  await key('KeyW').click()
+  assert.equal(await title.inputValue(), '')
+  await click('Close')
+  await keyboard.press('Control+k')
+  await page.getByPlaceholder('Search keys, concepts or tags').fill('Updated')
+  await page.locator('dialog .list-item').click()
+  await see('Updated')
+  await click('Delete')
+  await closed()
+  await key('KeyW').focus()
+  await keyboard.press('ArrowRight')
+  assert.equal(await page.locator(':focus').getAttribute('data-code'), 'KeyE')
+  await go('settings')
+  await page.getByRole('switch', { name: 'Physical keyboard interaction' }).click()
+  await page.reload()
+  await go('trainer')
+  await key('KeyW').waitFor()
+  await keyboard.press('w')
+  assert.equal(await page.locator('dialog').count(), 0)
+})
+
+test('palaces can be created, renamed, copied, selected and deleted', async (t) => {
+  const { page, click, see } = await visit(t, 'palaces')
+  const current = page.locator('article.current')
+  await click('New palace')
+  await page.getByLabel('Palace name').fill('My test')
+  await click('Create palace')
+  await current.getByText('My test', { exact: true }).first().waitFor()
+  await current.getByLabel('Edit palace').click()
+  await page.getByLabel('Palace name').fill('Renamed')
+  await click('Save changes')
+  await see('Renamed')
+  await current.getByLabel('Duplicate palace').click()
+  await current.getByText('Renamed (copy)').waitFor()
+  await current.getByLabel('Delete palace').click()
+  await page.getByText('Renamed (copy)').waitFor({ state: 'detached' })
+  await page.locator('article').filter({ hasText: 'Renamed' }).getByText('Switch palace').click()
+  await current.getByText('Renamed').waitFor()
+})
+
+test('quiz scoring, recall, review queues, progress and walkthrough resume', async (t) => {
+  const { page, click, see, go } = await visit(t, 'quiz')
+  const selected = () => page.locator('.cap.selected').getAttribute('data-code')
+  await page.getByLabel('Difficulty').selectOption('Hard')
+  await page.getByLabel('Quiz length').selectOption('3')
+  await click('Start quiz')
+  const found = []
+  for (const result of ['Remembered', 'Forgot', 'Difficult']) {
+    await see('Reveal answer')
+    found.push(await selected())
+    assert.equal(await page.locator('.details').count(), 0)
+    await click('Reveal answer')
+    await page.locator('.formula').waitFor()
+    await click(result)
+  }
+  await see('33%')
+  assert.equal(new Set(found).size, 3)
+  await page.reload()
+  await go('progress')
+  await see('33%')
+  await see('1 day streak')
+  await go('recall')
+  await click(/Start practice/)
+  await click('Reveal answer')
+  await click('Forgot')
+  await see('Reveal answer')
+  await click('End session')
+  await go('reviews')
+  await click(/Review now · 14/)
+  await click('Reveal answer')
+  await click('Difficult')
+  await see('Reveal answer')
+  await click('End session')
+  await go('walkthrough')
+  await click('Next')
+  assert.equal(await selected(), 'F1')
+  await page.reload()
+  assert.equal(await selected(), 'F1')
+  await click(/Resume/)
+  await page.locator('[data-code="F2"].selected').waitFor({ timeout: 8000 })
+  await click('Pause walkthrough')
+  assert.equal(await selected(), 'F2')
+  await page.locator('[data-code="KeyQ"]').click()
+  assert.equal(await selected(), 'KeyQ')
+  await see('Quadratic formula')
+  await page.keyboard.press('s')
+  assert.equal(await selected(), 'KeyS')
+})
+
+test('validated backup import, duplicate IDs, export and printing', async (t) => {
+  const { page, click, see, go, closed, key } = await visit(t)
+  await key('KeyQ').click()
+  await click('Remembered')
+  await closed()
+  await go('settings')
+  async function download(name) {
+    const pending = page.waitForEvent('download')
+    await click(name)
+    const file = await pending
+    return JSON.parse(await readFile(await file.path(), 'utf8'))
+  }
+  const one = await download('Export palace')
+  assert.equal(one.palaces.length, 1)
+  assert.equal(one.palaces[0].rooms.KeyQ.history[0].result, 'Remembered')
+  const upload = (contents) =>
+    page.locator('[type=file]').setInputFiles({
+      name: 'test.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(contents),
+    })
+  await upload('{')
+  await page.getByRole('alert').waitFor()
+  await upload(JSON.stringify(one))
+  await click('Import palace')
+  await closed()
+  await see('Mathematics (copy)')
+  const all = await download('Export all')
+  assert.equal(all.palaces.length, 9)
+  assert.equal(new Set(all.palaces.map((p) => p.id)).size, 9)
+  const copy = all.palaces.find((p) => p.name === 'Mathematics (copy)')
+  assert.notEqual(copy.rooms.KeyQ.id, one.palaces[0].rooms.KeyQ.id)
+  assert.deepEqual(copy.rooms.KeyQ.history, one.palaces[0].rooms.KeyQ.history)
+  const pdf = await page.pdf({ format: 'A4', printBackground: true, path: process.env.PDF_OUTPUT })
+  assert.ok(pdf.length > 10000)
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))
+  assert.equal(await page.locator('.sheet article').count(), 18)
+  assert.equal(await page.locator('.sheet .cap').count(), 104)
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
+})
+
+test('offline reload preserves rooms, app shell and dark mode', async (t) => {
+  const { page, key, click, closed, see, go } = await visit(t, 'settings')
+  await see('The app is cached for offline use on this device.')
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller))
+  await page.context().setOffline(true)
+  await page.reload()
+  await go('')
+  await click('Toggle theme')
+  await key('KeyW').click()
+  await page.getByLabel('Title', { exact: true }).fill('Offline note')
+  await page.getByLabel('Formula or concept').fill('Saved locally')
+  await click('Save changes')
+  await closed()
+  await page.reload()
+  await key('KeyW').click()
+  await see('Offline note')
+  assert.equal(await page.locator('html').getAttribute('class'), 'dark')
+})
+
+test('phone and tablet have no page overflow, last key and menu accessible', async (t) => {
+  const { page, go, key, click, closed } = await visit(t, '', { width: 390, height: 844 })
+  for (const width of [320, 390, 768, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 844 })
+    for (const path of [
+      '',
+      'trainer',
+      'recall',
+      'quiz',
+      'walkthrough',
+      'reviews',
+      'progress',
+      'palaces',
+      'settings',
+    ]) {
+      await go(path)
+      await page.waitForFunction(
+        (path) => document.querySelector('nav a.active')?.getAttribute('href') === '#/' + path,
+        path,
+      )
+      assert.ok(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        path + ' at ' + width,
+      )
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await click('Open menu')
+  await page.keyboard.press('Escape')
+  await closed()
+  await click('Open menu')
+  await page.getByRole('link', { name: 'Dashboard' }).click()
+  await key('NumpadDecimal').click()
+  await page.getByLabel('Title', { exact: true }).fill('Decimal')
+  await page.getByLabel('Formula or concept').fill('One tenth')
+  await click('Save changes')
+  await closed()
+  await key('NumpadDecimal').click()
+  await page.getByText('One tenth').waitFor()
+})
+
+test('three successful recalls earn mastery and a forgotten answer resets it', async (t) => {
+  const { page, click, closed, key, go } = await visit(t)
+  await click('Expand keyboard')
+  await page.keyboard.press('Escape')
+  await page.getByLabel('Expand keyboard').waitFor()
+  for (let i = 0; i < 3; i++) {
+    await key('KeyQ').click()
+    await click('Remembered')
+    await closed()
+  }
+  await page.locator('[data-code="KeyQ"].green').waitFor()
+  await go('progress')
+  await page
+    .locator('.stat')
+    .filter({ hasText: 'Mastered keys' })
+    .getByText('1', { exact: true })
+    .waitFor()
+  await key('KeyQ').click()
+  await click('Forgot')
+  await closed()
+  await page.locator('[data-code="KeyQ"].red').waitFor()
+})

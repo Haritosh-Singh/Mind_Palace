@@ -1,0 +1,73 @@
+.charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.bars {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 14px;
+  flex: 1;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.bar b {
+  min-width: 25px;
+  text-align: right;
+  color: var(--text);
+  font-weight: 550;
+}
+.bar span {
+  min-width: 100px;
+}
+.bar > div {
+  flex: 1;
+  background: var(--soft);
+  border-radius: 5px;
+  height: 10px;
+}
+.bar i {
+  display: block;
+  background: var(--dot, var(--accent));
+  height: 100%;
+  border-radius: 5px;
+}
+.vertical {
+  flex-direction: row;
+  gap: 4px;
+}
+.vertical .bar {
+  flex-direction: column-reverse;
+  font-size: 12px;
+  flex: 1;
+  gap: 7px;
+}
+.vertical .bar > div {
+  flex: auto;
+  display: flex;
+  align-items: end;
+  width: 60%;
+  max-width: 35px;
+  height: 110px;
+}
+.vertical .bar i {
+  width: 100%;
+}
+.vertical .bar span,
+.vertical .bar b {
+  min-width: 0;
+}
+@media (max-width: 800px) {
+  .charts {
+    grid-template-columns: 1fr;
+  }
+  .vertical .bar {
+    font-size: 11px;
+  }
+}
