@@ -66,7 +66,7 @@ export function Sidebar({
           <div key={label}>
             {group && <div className="eyebrow">{group}</div>}
             <a
-              href={path ? study(path) : '/'}
+              href={path ? study(path) : '/dashboard'}
               aria-label={label}
               title={label}
               aria-current={!path ? 'page' : undefined}

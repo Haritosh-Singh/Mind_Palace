@@ -7,13 +7,13 @@ import { Reviews } from './pages/Reviews'
 import { Walkthrough } from './pages/Walkthrough'
 import { QuizPage } from './pages/QuizPage'
 import { Recall } from './pages/Recall'
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect, useSyncExternalStore } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { KeyRoom } from './components/KeyRoom/KeyRoom'
 import { useSearchShortcut } from './hooks/useSearchShortcut'
-import { Home } from './pages/Home'
+import { Home as StudyHome } from './pages/StudyHome'
 import { Learn } from './pages/Learn'
 import { Palaces } from './pages/Palaces'
 import { usePrefs, useUI } from './store/palaceStore'
@@ -53,7 +53,7 @@ function App() {
     <AppRouter>
       <Layout workspace={workspace} now={now}>
         <Routes>
-          <Route path="/" element={<Home workspace={workspace} now={now} />} />
+          <Route path="/" element={<StudyHome workspace={workspace} now={now} />} />
           <Route path="/trainer" element={<Learn workspace={workspace} />} />
           <Route path="/palaces" element={<Palaces workspace={workspace} />} />
           <Route path="/recall" element={<Recall key={palace.id} workspace={workspace} now={now} />} />
@@ -76,6 +76,22 @@ function App() {
         </div>
       )}
     </AppRouter>
+  )
+}
+
+const Home = import.meta.env.BASE_URL === '/study/' ? null : lazy(() => import('./pages/Home'))
+
+function subscribe(listener: () => void) {
+  window.addEventListener('hashchange', listener)
+  return () => window.removeEventListener('hashchange', listener)
+}
+
+export function Standalone() {
+  const inStudy = useSyncExternalStore(subscribe, () => location.hash.startsWith('#/'))
+  return inStudy || !Home ? <App /> : (
+    <Suspense>
+      <Home dashboard="#/" />
+    </Suspense>
   )
 }
 

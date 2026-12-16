@@ -106,7 +106,7 @@ export function Layout({
           <div key={path}>
             {group && <div className="nav-label">{group}</div>}
             {path === '/' && import.meta.env.BASE_URL === '/study/' && navigator.onLine ? (
-              <a href="/" title={label} aria-label={label}><Icon /><span>{label}</span></a>
+              <a href="/dashboard" title={label} aria-label={label}><Icon /><span>{label}</span></a>
             ) : <NavLink aria-label={label} to={path} title={label}>
               <Icon />
               <span>{label}</span>
