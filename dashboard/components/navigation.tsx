@@ -7,6 +7,7 @@ import {
   Flame,
   Keyboard,
   Layers,
+  Sparkles,
   LayoutDashboard,
   Moon,
   PanelLeft,
@@ -28,6 +29,7 @@ export { study }
 const links: [string, string, LucideIcon, string?][] = [
   ['', 'Dashboard', LayoutDashboard],
   ['palaces', 'My Palaces', Layers],
+  ['generate', 'AI Palace Generator', Sparkles],
   ['trainer', 'Keyboard Trainer', Keyboard, 'Study'],
   ['recall', 'Recall Practice', Brain],
   ['quiz', 'Quiz Mode', Zap],

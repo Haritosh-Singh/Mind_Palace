@@ -6,6 +6,7 @@ import {
   CloudCheck,
   Keyboard,
   Layers,
+  Sparkles,
   LayoutDashboard,
   Menu,
   Moon,
@@ -29,6 +30,7 @@ import { SearchRooms } from './SearchRooms'
 const links = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard },
   { path: '/palaces', label: 'My Palaces', icon: Layers },
+  { path: '/generate', label: 'AI Palace Generator', icon: Sparkles },
   { path: '/trainer', label: 'Keyboard Trainer', icon: Keyboard, group: 'Study' },
   { path: '/recall', label: 'Recall Practice', icon: Brain },
   { path: '/quiz', label: 'Quiz Mode', icon: Zap },

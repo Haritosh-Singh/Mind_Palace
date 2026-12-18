@@ -4,6 +4,7 @@
   "outputDirectory": "dashboard/out",
   "rewrites": [
     { "source": "/dashboard", "destination": "/dashboard.html" },
+    { "source": "/generate", "destination": "/study/index.html" },
     { "source": "/keyboard-trainer", "destination": "/study/index.html" }
   ],
   "headers": [

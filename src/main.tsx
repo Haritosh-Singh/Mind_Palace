@@ -11,6 +11,9 @@ function normalizeBookmark() {
 }
 
 // Normalize same-document bookmarks before the router reads the new history entry.
+if (location.pathname === '/study/index.html' && location.search === '?page=generate') {
+  history.replaceState(history.state, '', '/generate')
+}
 normalizeBookmark()
 subscribeToNavigation(normalizeBookmark)
 

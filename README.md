@@ -30,6 +30,8 @@ Open the local URL printed by Vite. To deploy, serve `dist/` at the root of an H
 
 Use **My Palaces** to create, rename, duplicate, select or delete a palace. Duplication starts a fresh review history. One palace must remain. Each room has its own subject, initially copied from the palace.
 
+To build a palace from notes, open the [AI Palace Generator](readme/09-ai-generator.md) at `/generate`. Configure a model in Settings, generate 1–104 keys and review the preview before saving. Generation sends your study details to the provider you choose. Saved palaces work offline.
+
 ### Keyboard and touch
 
 - On the dashboard or trainer, press an ordinary physical key to open its room. Modifier, function, lock and other browser-reserved keys can be selected on screen. The browser or operating system may intercept their physical events.
@@ -61,6 +63,7 @@ Version 1 JSON exports include room content, dates, metadata and review history.
 | --- | --- |
 | `src/App.tsx`, `src/pages/` | React routes, live workspace and page composition |
 | `src/components/` | Navigation, dialogs, keyboard, room editor, heatmap, shared recall session and print view |
+| `src/lib/ai/` | Model adapters, prompt construction, response validation and repair |
 | `src/data/`, `src/types.ts` | Physical layout, default subjects, sample lessons and domain types |
 | `src/utils/db.ts`, `src/store/` | Transactional IndexedDB writes and lightweight UI state |
 | `src/utils/review.ts`, `src/utils/exportImport.ts` | Deterministic scheduling, statistics and versioned backup validation |
