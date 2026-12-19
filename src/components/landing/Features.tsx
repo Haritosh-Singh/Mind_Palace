@@ -1,8 +1,9 @@
 import { useRef, useState, type CSSProperties } from 'react'
 import { motion, useInView } from 'framer-motion'
-import { ArrowRight, Check, TimerReset } from 'lucide-react'
+import { ArrowRight, Check, Sparkles, TimerReset } from 'lucide-react'
 import { keyByCode, keyLayout, units } from '../../data/keyLayout'
 import { mathematics } from '../../data/starter'
+import { study } from '../../utils/studyUrl'
 import { concepts, keyStyles, useDemoKey, useMedia } from './demo'
 import { Formula, KeyGrid, Parabola } from './KeyVisuals'
 import { Reveal } from './Sections'
@@ -18,7 +19,7 @@ function mastery(code: string) {
   return 1 + code.charCodeAt(3) % 3
 }
 
-function HeatKeys({ mini = false }: { mini?: boolean }) {
+function HeatKeys() {
   const [code, choose] = useState('KeyQ')
   const compact = useMedia('(max-width: 639px)')
   const selected = compact && !code.startsWith('Key') ? 'KeyQ' : code
@@ -27,26 +28,19 @@ function HeatKeys({ mini = false }: { mini?: boolean }) {
   const key = keyByCode.get(selected)!
   const pin = ((key.x + key.width / 2) / units) * 100 + 'cqw'
   return (
-    <div ref={ref} className={mini ? 'kp-miniheat' : 'kp-heat'} data-running={running} aria-hidden={mini || undefined}>
-      {!mini && (
-        <div className="kp-readout" role="status" aria-atomic="true" style={{ '--pin': pin } as CSSProperties}>
-          <kbd>{key.name}</kbd>
-          <span>{concepts.get(selected)?.title ?? 'No concept assigned'}</span>
-          <span>{levels[mastery(selected)]}</span>
-        </div>
-      )}
-      <KeyGrid label={mini ? undefined : 'Sample key mastery. Use the arrow keys to explore.'} compact={compact}>
+    <div ref={ref} className="kp-heat" data-running={running}>
+      <div className="kp-readout" role="status" aria-atomic="true" style={{ '--pin': pin } as CSSProperties}>
+        <kbd>{key.name}</kbd>
+        <span>{concepts.get(selected)?.title ?? 'No concept assigned'}</span>
+        <span>{levels[mastery(selected)]}</span>
+      </div>
+      <KeyGrid label="Sample key mastery. Use the arrow keys to explore." compact={compact}>
         {keyLayout.map((key, i) => {
           const status = mastery(key.code)
-          const props = {
-            className: 'kp-tile' + (key.code.startsWith('Key') ? ' kp-letter' : ''),
-            'data-level': status,
-            'data-code': key.code,
-            style: { ...keyStyles[i], '--delay': (key.x * 28 + key.y * 28) + 'ms' } as CSSProperties,
-          }
-          if (mini) return <span key={key.code} {...props} />
           return (
-            <button key={key.code} {...props}
+            <button key={key.code} data-code={key.code} data-level={status}
+              className={'kp-tile' + (key.code.startsWith('Key') ? ' kp-letter' : '')}
+              style={{ ...keyStyles[i], '--delay': (key.x * 28 + key.y * 28) + 'ms' } as CSSProperties}
               aria-label={[key.name, concepts.get(key.code)?.title, levels[status]].filter(Boolean).join(', ')}
               tabIndex={selected === key.code ? 0 : -1} aria-pressed={selected === key.code}
               onPointerEnter={e => { if (e.pointerType === 'mouse') choose(key.code) }}
@@ -112,8 +106,42 @@ function MiniKeyboard() {
   )
 }
 
+function GeneratorFeature() {
+  const ref = useRef<HTMLDivElement>(null)
+  const running = useInView(ref, { once: true, margin: '0px 0px 24px' })
+  return (
+    <article className="kp-generator">
+      <h3>AI Palace Generator</h3>
+      <p>Turn your notes into a palace of up to 104 keys. Review and edit each memory cue before saving.</p>
+      <div className="kp-sample">
+        <div className="kp-mapping" ref={ref} data-running={running} role="img"
+          aria-label="Example physics notes mapped to F for force, W for work and P for power.">
+          <div className="kp-notes">
+            <strong>Physics notes</strong>
+            <span>F = ma</span>
+            <span>W = Fd cos θ</span>
+            <span>P = W / t</span>
+          </div>
+          <div className="kp-branches">
+            <svg className="kp-connectors" viewBox="0 0 100 120" preserveAspectRatio="none" aria-hidden>
+              <path pathLength="1" d="M0 60H100" />
+              <path pathLength="1" d="M50 60C72 60 64 20 88 20H100" />
+              <path pathLength="1" d="M50 60C72 60 64 100 88 100H100" />
+            </svg>
+            <Sparkles aria-hidden />
+          </div>
+          <div className="kp-assignments">
+            {['Force', 'Work', 'Power'].map(topic =>
+              <div key={topic}><kbd>{topic[0]}</kbd>{topic}</div>)}
+          </div>
+        </div>
+      </div>
+      <a className="kp-btn kp-primary" href={study('generate')}>Open generator <ArrowRight size={16} aria-hidden /></a>
+    </article>
+  )
+}
+
 const features = [
-  { title: 'Interactive keyboard', text: 'Try a letter to see what it holds.', visual: <MiniKeyboard /> },
   { title: 'Key rooms', text: 'Keep a formula, a diagram and your own explanation together.', visual:
     <div className="kp-room">
       <div><strong>Q · Quadratic formula</strong><Formula /></div>
@@ -121,7 +149,7 @@ const features = [
       <small>I picture Q sitting where the curve crosses the axis.</small>
     </div> },
   { title: 'Quizzes and spaced repetition', text: 'Test yourself and revisit each key when it’s due.', visual: <Revision /> },
-  { title: 'Progress heatmap', text: 'Spot the keys that need another pass.', visual: <HeatKeys mini /> },
+  { title: 'Interactive keyboard', text: 'Try a letter to see what it holds.', visual: <MiniKeyboard /> },
   { title: 'Physical keyboard sync', text: 'Press a key or tap the example to see its match.', visual: <Sync /> },
   { title: 'Printable cheat sheet', text: 'Take your key associations offline for revision.', visual:
     <div className="kp-print" aria-hidden>
@@ -137,8 +165,9 @@ export function Features() {
         <div className="kp-label">Features</div>
         <h2 id="features-title">Build, practise, recall.</h2>
         <div className="kp-bento">
+          <Reveal><GeneratorFeature /></Reveal>
           {features.map(({title, visual, text}, i) =>
-            <Reveal key={title} index={i % 2}>
+            <Reveal key={title} index={(i + 1) % 2}>
               <article>
                 <h3>{title}</h3><p>{text}</p>
                 <div className="kp-sample">{visual}</div>

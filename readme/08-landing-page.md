@@ -16,7 +16,7 @@ Run `npm run lint`, `npm test`, `npm run test:browser` and `npm run build`. Both
 - The landing page follows the device’s motion preference until a visitor chooses **Play animated demo**, **Enable animations** or **Pause animations**. The choice is stored under `keypalace-landing-motion` in this browser and only affects the landing page. With storage blocked, the switch works until the page reloads.
 - Paused animations and short windows show a static version of all five steps. A text version is also available to screen readers during the animation.
 - `Sections.tsx` connects the hands-on steps, the memory route and dashboard. The two lazy-loaded WebP captures show the actual dark dashboard in a clean browser profile with starter Mathematics data. To refresh them, capture `/dashboard` at 1376 × 964 and 440 × 790 CSS pixels with a device scale factor of 1.5. The preview never reads personal study data.
-- `Features.tsx` uses example concepts and mastery states. Its heatmap has symbols, a legend, keyboard navigation and live text. Landing demonstrations do not save rooms or change review schedules.
+- `Features.tsx` shows how the AI Palace Generator maps physics notes to keys. **Open generator** takes visitors to `/generate`. The example uses fixed data and makes no AI requests. The interactive heatmap below has symbols, a legend, keyboard navigation and live text. Landing demonstrations do not save rooms or change review schedules.
 
 ## Sources and licensing
 

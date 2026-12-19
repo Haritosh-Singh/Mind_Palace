@@ -352,6 +352,24 @@ test('landing keyboard pairs physical and virtual keys without stealing shortcut
   await page.locator('.kp-sticky').waitFor()
 })
 
+test('the featured AI Palace Generator opens the wizard from the landing page', async t => {
+  const page = await landing(t)
+  await page.getByRole('link', { name: 'Features', exact: true }).click()
+  const card = page.locator('#features article').first()
+  await card.getByRole('heading', { name: 'AI Palace Generator' }).waitFor()
+  await card.locator('.kp-mapping[data-running="true"]').waitFor()
+  const open = card.getByRole('link', { name: 'Open generator' })
+  assert.equal(await open.getAttribute('href'), '/generate')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.locator('.kp[data-paused="true"]').waitFor()
+  assert.equal(await card.locator('.kp-assignments > div').first().evaluate(el => getComputedStyle(el).animationName), 'none')
+  await page.setViewportSize({ width: 320, height: 740 })
+  assert.ok(await card.evaluate(el => el.scrollWidth <= el.clientWidth))
+  await open.click()
+  await page.getByLabel('Exam', { exact: true }).waitFor()
+  assert.equal(page.url(), url + 'generate')
+})
+
 test('the five story stages work in both directions and the examples respond to input', async t => {
   const page = await landing(t)
   await page.locator('.kp-actions a[href="#demo"]').click()
