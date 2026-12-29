@@ -7,7 +7,7 @@ Open **AI Palace Generator** in the sidebar or go to `/generate`. The generator 
 1. Open **Settings → AI Palace Generator**, or use **Set up provider** in the wizard. Choose a provider, enter a model ID you can access, supply the key if required and select **Save AI settings**.
 2. Enter the exam, subject and time left. For example, try *JEE Main*, *Physics* and *10 days*.
 3. Paste a syllabus or notes (up to 30,000 characters). List weak topics such as *torque* and *angular momentum*. Both fields are optional.
-4. Select difficulty, content type, language and a count from 1 to 104. Start with 5 keys to check quality and cost. The default is a full keyboard.
+4. Select difficulty, content type, language and a count from 1 to 104. Start with 5 keys to check quality and cost. For Free accounts, choose a count within the remaining room allowance. Each successful generation or regeneration uses the weekly allowance.
 5. Check the destination and select **Generate palace**. **Cancel** stops the current request and pending batches. Work already received by a provider may still be billed.
 6. **Verify before studying.** Compare concepts and memory cues with a trusted source. The model can produce plausible errors, even for valid JSON.
 
@@ -17,7 +17,7 @@ Select a key on the preview keyboard or choose it in the list. **Edit** changes 
 
 ## Providers
 
-Use the model ID from your account or local server. The examples in Settings are editable. The app calls the chosen API directly from the browser. The endpoint must allow browser requests from the app’s origin.
+Use the model ID from your account or local server. The examples in Settings are editable. The cloud service forwards requests over HTTPS to OpenAI, Anthropic or Gemini. Only the device edition calls providers directly and supports compatible endpoints.
 
 | Setting | API and configuration |
 | --- | --- |
@@ -31,8 +31,7 @@ Other compatible servers must support non-streaming Chat Completions. Enter the 
 
 ## Data and cost
 
-- The browser saves one configuration under `keypalace-ai` in localStorage. Changing provider or base URL clears the key field. **Clear AI settings** removes the saved configuration. KeyPalace does not log API keys or put them in palace exports, prompts or request URLs.
-- Browser storage is readable by scripts on this origin and anyone with access to your browser profile. Use a private device and a restricted, low-budget key. For a shared deployment, use a controlled backend for provider credentials. See [OpenAI’s API key safety guidance](https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety).
+- Keys live in memory and are discarded after the operation. The app removes the legacy stored key on load. Only the preferred cloud provider is saved. Use a restricted, low-budget key. HTTP loopback endpoints can be used only without a key in the device edition.
 - The wizard keeps drafts and source notes in memory. Generation sends the study input, including notes, to the chosen provider for each batch. Remove sensitive material first. Provider data policies and charges apply. Generated cards can contain excerpts of your notes and are included in backups once saved.
 - Each batch contains up to 26 keys. A complete palace normally uses four requests. Each invalid batch gets one repair request containing validation feedback and the previous answer. Transport failures do not trigger automatic retries or switch providers.
 
@@ -57,7 +56,7 @@ A valid single-key response looks like this.
 ]
 ```
 
-Acceptance uses the existing Dexie `addCopies` transaction. The subject and exam form the palace name. The concept becomes the room’s formula or answer, and the topic becomes a tag and short note. Each room starts at **Learning** with a new ID, a creation time and an empty history. Quiz and Recall use the existing answer field. Spaced Repetition makes new rooms immediately eligible for review.
+Acceptance uses the same transactional import as other palaces, in PostgreSQL for accounts or Dexie on the device. The subject and exam form the palace name. The concept becomes the room’s formula or answer, and the topic becomes a tag and short note. Each room starts at **Learning** with a new ID, a creation time and an empty history. Quiz and Recall use the existing answer field. Spaced Repetition makes new rooms immediately eligible for review.
 
 ## Troubleshooting and tests
 

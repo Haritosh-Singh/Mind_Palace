@@ -1,5 +1,7 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { persist, createJSONStorage } from 'zustand/middleware'
+
+declare const __DEVICE_WORKSPACE__: boolean
 
 interface Preferences {
   active: string
@@ -17,6 +19,11 @@ export const usePrefs = create(
     }),
     {
       name: 'keypalace-preferences',
+      storage: createJSONStorage(() => {
+        // Only the legacy standalone build hydrates or writes device preferences.
+        if (typeof __DEVICE_WORKSPACE__ !== 'undefined' && __DEVICE_WORKSPACE__) return localStorage
+        return { getItem:()=>null, setItem:()=>{}, removeItem:()=>{} }
+      }),
       version: 1,
       migrate(saved) {
         const { dark, ...preferences } = saved as Preferences & { dark?: boolean }

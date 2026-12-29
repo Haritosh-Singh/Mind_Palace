@@ -1,0 +1,60 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Optional KeyPalace environment alarms and account-wide cost notification
+Parameters:
+  LogGroup:
+    Type: String
+  AlertTopicArn:
+    Type: String
+  BillingContact:
+    Type: String
+  MonthlyUSD:
+    Type: Number
+    MinValue: 1
+Resources:
+  Errors:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref LogGroup
+      FilterPattern: '"keypalace.api.failure"'
+      MetricTransformations:
+        - MetricNamespace: !Sub 'KeyPalace/${AWS::StackName}'
+          MetricName: ApiFailure
+          MetricValue: '1'
+  ErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      Namespace: !Sub 'KeyPalace/${AWS::StackName}'
+      MetricName: ApiFailure
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Threshold: 3
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopicArn]
+  Budget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetLimit:
+          Amount: !Ref MonthlyUSD
+          Unit: USD
+        BudgetType: COST
+        TimeUnit: MONTHLY
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 80
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref BillingContact
+        - Notification:
+            NotificationType: FORECASTED
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref BillingContact

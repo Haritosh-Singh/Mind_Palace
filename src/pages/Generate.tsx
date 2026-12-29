@@ -1,6 +1,10 @@
+import { api, syncWorkspace, useAccount, upgrade } from '../services/account'
+import { canUseAI, remainingRooms } from '../services/entitlements'
+import { saveConfig } from '../store/aiStore'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, Check, LoaderCircle, Settings2, ShieldCheck, Sparkles } from 'lucide-react'
 import { AISettings } from '../components/AISettings'
+import { Usage } from '../components/Usage'
 import { Modal, PageTitle } from '../components/Common'
 import { PalacePreview } from '../components/PalacePreview'
 import { keyLayout, units } from '../data/keyLayout'
@@ -50,8 +54,9 @@ function Plan({ input }: { input: StudyInput }) {
 }
 
 export default function Generate() {
+  const {local,account}=useAccount()
   const [step, setStep] = useState(0)
-  const [input, setInput] = useState(initial)
+  const [input, setInput] = useState({...initial, count:account ? Math.max(1,Math.min(104,remainingRooms(account.access))) : 104})
   const [rooms, setRooms] = useState<GeneratedRoom[]>([])
   const [settings, setSettings] = useState(false)
   const [progress, setProgress] = useState('')
@@ -77,16 +82,25 @@ export default function Generate() {
 
   async function generate(code?: string) {
     setError('')
+    if (account && !canUseAI(account.access,Date.now())) {
+      return upgrade('Free AI generation is available once every seven days.')
+    }
+    if (account && !code && remainingRooms(account.access)<input.count) {
+      return upgrade('Choose fewer keys or upgrade to save the whole palace.')
+    }
     if (!config) return setSettings(true)
+    if (!local && location.protocol !== 'https:') return setError('Use HTTPS to send an API key.')
     if (controller.current) return
     const job = new AbortController()
     controller.current = job
     try {
-      const result = await createGenerator(config).generatePalace(input, {
-        signal: job.signal,
-        regenerate: code ? { code, rooms } : undefined,
-        onProgress: setProgress,
-      })
+      const regenerate = code ? { code,rooms } : undefined
+      setProgress('Generating your palace…')
+      const result = local
+        ? await createGenerator(config).generatePalace(input,{signal:job.signal,regenerate,onProgress:setProgress})
+        : (await api<{rooms:GeneratedRoom[]}>('ai/generate','POST',{
+            config,input,regenerate,requestId:crypto.randomUUID(),
+          },job.signal)).rooms
       if (job.signal.aborted) return
       if (code) {
         setRooms(rooms.map((room) => room.code === code ? result[0] : room))
@@ -96,9 +110,13 @@ export default function Generate() {
       }
     } catch (err) {
       if (!job.signal.aborted) {
-        setError(err instanceof GeneratorError ? err.message : 'Generation failed. Please try again.')
+        setError(err instanceof GeneratorError || (!local && err instanceof Error) ? err.message : 'Generation failed. Please try again.')
       }
     } finally {
+      if (config.apiKey) saveConfig(null)
+      if (!local) {
+        void syncWorkspace().catch(()=>setError('Refresh to see your current usage.'))
+      }
       if (controller.current === job) {
         controller.current = null
         setProgress('')
@@ -126,6 +144,7 @@ export default function Generate() {
           <Settings2 /> {provider || 'Set up provider'}
         </button>
       </PageTitle>
+      {account && <Usage />}
       <ol className="ai-steps" aria-label="Generation steps" tabIndex={-1} ref={stepsRef}>
         {steps.map((label, i) => (
           <li key={label} aria-current={i === step ? 'step' : undefined} className={i <= step ? 'reached' : ''}>

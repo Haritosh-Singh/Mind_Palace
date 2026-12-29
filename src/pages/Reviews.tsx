@@ -1,20 +1,21 @@
 import { useState } from 'react'
 import { TimerReset } from 'lucide-react'
+import { useStudySession } from '../hooks/useStudySession'
 import { Quiz } from '../components/Quiz/Quiz'
 import { Badge, Empty, KeyTile, PageTitle, PalacePicker } from '../components/Common'
 import { reviewQueues } from '../hooks/useSpacedRepetition'
 import { openRoom } from '../store/palaceStore'
 import { dateTime } from '../utils/format'
 import { dueAt } from '../utils/review'
-import type { Room, Workspace } from '../types'
+import type { Workspace } from '../types'
 
 export function Reviews({ workspace, now }: { workspace: Workspace; now: number }) {
-  const [queue, setQueue] = useState<Room[]>([])
+  const {queue,setQueue,resume,save}=useStudySession(workspace.palace,'reviews')
   const { palace } = workspace
   const { ready, groups } = reviewQueues(palace, now)
   const [tab, setTab] = useState<keyof typeof groups>(groups.Overdue.length ? 'Overdue' : 'Due today')
   if (queue.length)
-    return <Quiz title="Spaced repetition" palace={palace} queue={queue} finish={() => setQueue([])} />
+    return <Quiz save={save} resume={resume} title="Spaced repetition" palace={palace} queue={queue} finish={() => setQueue([])} />
   return (
     <>
       <PageTitle

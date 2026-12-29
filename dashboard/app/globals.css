@@ -108,3 +108,66 @@
     min-height: 36px;
   }
 }
+
+.public-page {
+  max-width: 1100px;
+  min-height: 100dvh;
+}
+.account {
+  display: grid;
+  gap: 16px;
+  padding: clamp(20px, 4vw, 36px);
+  margin: auto;
+  width: min(100%, 440px);
+  font-size: 14px;
+}
+.public-page h1 {
+  font-weight: 650;
+  font-size: 30px;
+  letter-spacing: -1px;
+}
+.account label {
+  display: grid;
+  gap: 6px;
+  font-weight: 550;
+}
+.account input:not([type=checkbox]) {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--background);
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
+.account .accept {
+  display: flex;
+  gap: 10px;
+}
+.accept input {
+  accent-color: var(--accent);
+}
+.account p { color: var(--muted); }
+.account [role=alert] { color: color-mix(in srgb, var(--accent) 65%, var(--text)); }
+.account a { text-decoration: underline; text-underline-offset: 4px; }
+.password-field { position: relative; }
+.password-field button { position: absolute; right: 12px; top: 12px; }
+.account .password-field input { padding-right: 40px; }
+
+.public-page { display: flex; flex-direction: column; margin-inline: auto; padding: 24px clamp(16px,4vw,52px); gap: 44px; }
+.public-page footer { display:flex; gap: 10px 20px; flex-wrap: wrap; justify-content: center; margin-top:auto; color:var(--muted); font-size:13px; }
+.public-page a:hover, .price-page p a, .policy a { text-decoration: underline; text-underline-offset: 4px; }
+.public-page .brand { padding:0; width:auto; }
+.policy, .price-page { width:min(100%,820px); margin:auto; display:grid; gap:20px; line-height:1.65; }
+.policy { padding:clamp(20px,4vw,44px); max-width:720px; }
+.policy p, .price-page p { color:var(--muted); font-size:15px; }
+.policy strong { color:var(--accent); font-size:14px; }
+.plans { display:grid; gap:20px; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); }
+.plans article { display:flex; flex-direction:column; align-items:flex-start; gap:16px; padding:26px; }
+.plans article > svg { color:var(--accent); }
+.plans .featured { border-color:var(--accent); }
+.plans strong { font-size:26px; letter-spacing:-0.8px; }
+.plans small { font-size:14px; font-weight:500; letter-spacing:normal; color:var(--muted); }
+.plans ul { display:grid; gap:10px; margin-bottom:10px; }
+.plans li { display:flex; align-items:center; gap:8px; font-size:14px; }
+.plans li svg { width:16px; flex-shrink:0; color:var(--green); }
+.plans .purchase { width:100%; margin-top:auto; }
+.plans article:first-child .purchase { background:var(--background); color:var(--text); border:1px solid var(--border); }

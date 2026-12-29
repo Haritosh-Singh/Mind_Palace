@@ -9,6 +9,7 @@ export default defineConfig([
   globalIgnores([
     'dist',
     'dashboard/.next',
+    'dashboard/.amplify',
     'dashboard/out',
     'dashboard/public/study',
     'dashboard/next-env.d.ts',

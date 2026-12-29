@@ -1,3 +1,6 @@
+import { WorkspaceLoading } from './components/WorkspaceLoading'
+import { Billing } from './pages/Billing'
+import { PremiumGuard } from './components/PremiumGuard'
 import { useInstallation } from './hooks/useInstallation'
 import { Analytics } from './pages/Analytics'
 import { Settings } from './pages/Settings'
@@ -8,7 +11,8 @@ import { Walkthrough } from './pages/Walkthrough'
 import { QuizPage } from './pages/QuizPage'
 import { Recall } from './pages/Recall'
 import { lazy, Suspense, useEffect, useSyncExternalStore } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useWorkspace } from './hooks/useWorkspace'
+import { UpgradeModal } from './components/UpgradeModal'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { KeyRoom } from './components/KeyRoom/KeyRoom'
@@ -17,7 +21,6 @@ import { Home as StudyHome } from './pages/StudyHome'
 import { Learn } from './pages/Learn'
 import { Palaces } from './pages/Palaces'
 import { usePrefs, useUI } from './store/palaceStore'
-import { loadPalaces } from './utils/db'
 import { StudyRouter } from './components/StudyRouter'
 import { study, subscribeToNavigation } from './utils/studyUrl'
 import './App.css'
@@ -30,7 +33,7 @@ function App() {
 
   useSearchShortcut()
   const installation = useInstallation()
-  const palaces = useLiveQuery(() => loadPalaces().catch(() => null))
+  const palaces = useWorkspace()
   const palace =
     palaces?.find((p) => p.id === active) ??
     palaces?.find((p) => p.name === 'Mathematics') ??
@@ -39,11 +42,11 @@ function App() {
   useEffect(() => {
     if (palace && !active) usePrefs.setState({ active: palace.id })
   }, [active, palace])
-  if (palaces === undefined) return <div className="empty">Opening your palaces…</div>
+  if (palaces === undefined) return <WorkspaceLoading />
   if (!palaces || !palace)
     return (
       <div role="alert" className="empty">
-        Could not open your palaces. Allow browser storage and reload.
+        Unable to open your palaces. Check your connection or browser storage and reload.
       </div>
     )
   const workspace = { palaces, palace }
@@ -52,6 +55,7 @@ function App() {
       <Layout workspace={workspace} now={now}>
         <Routes>
           <Route path="/" element={<StudyHome workspace={workspace} now={now} />} />
+          <Route path="/billing" element={<Billing />} />
           <Route path="/trainer" element={<Learn workspace={workspace} />} />
           <Route path="/palaces" element={<Palaces workspace={workspace} />} />
           <Route
@@ -63,9 +67,9 @@ function App() {
             }
           />
           <Route path="/recall" element={<Recall key={palace.id} workspace={workspace} now={now} />} />
-          <Route path="/quiz" element={<QuizPage key={palace.id} workspace={workspace} />} />
-          <Route path="/walkthrough" element={<Walkthrough key={palace.id} workspace={workspace} />} />
-          <Route path="/reviews" element={<Reviews key={palace.id} workspace={workspace} now={now} />} />
+          <Route path="/quiz" element={<PremiumGuard mode="quiz"><QuizPage key={palace.id} workspace={workspace} /></PremiumGuard>} />
+          <Route path="/walkthrough" element={<PremiumGuard mode="walkthrough"><Walkthrough key={palace.id} workspace={workspace} /></PremiumGuard>} />
+          <Route path="/reviews" element={<PremiumGuard mode="reviews"><Reviews key={palace.id} workspace={workspace} now={now} /></PremiumGuard>} />
           <Route path="/progress" element={<Analytics workspace={workspace} now={now} />} />
           <Route
             path="/settings"
@@ -76,6 +80,7 @@ function App() {
       </Layout>
       <PrintSheet palace={palace} />
       {room && <KeyRoom key={palace.id + room} palace={palace} code={room} />}
+      <UpgradeModal />
       {message && (
         <div className="toast" role="status">
           {message}

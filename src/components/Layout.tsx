@@ -62,7 +62,7 @@ export function Layout({
     workspace.palaces.flatMap((p) => Object.values(p.rooms).flatMap((room) => room.history)),
     now,
   )
-  const name = links.find(([path]) => '/' + path === pathname)?.[1] ?? 'Settings'
+  const name = links.find(([path]) => '/' + path === pathname)?.[1] ?? (pathname === '/billing' ? 'Billing' : 'Settings')
   useEffect(() => {
     document.title = name + ' · KeyPalace'
     window.scrollTo(0, 0)

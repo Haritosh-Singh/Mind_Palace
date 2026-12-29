@@ -1,8 +1,9 @@
 'use client'
 import { useEffect, useState, useRef } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
+import { useWorkspace } from '../../../src/hooks/useWorkspace'
+import { WorkspaceLoading } from '../../../src/components/WorkspaceLoading'
+import { UpgradeModal } from '../../../src/components/UpgradeModal'
 import { X } from 'lucide-react'
-import { loadPalaces } from '../../../src/utils/db'
 import { dueAt, streak } from '../../../src/utils/review'
 import { keyByCode, keyName } from '../../../src/data/keyLayout'
 import { useClock } from '../../../src/hooks/useSpacedRepetition'
@@ -11,7 +12,7 @@ import { Sidebar, Topbar, ThemeChoice } from '../../components/navigation'
 import { PalaceHeader, PracticeModes } from '../../components/palace'
 import { KeyboardOverview, type Preview } from '../../components/keyboard'
 export default function Dashboard() {
-  const palaces = useLiveQuery(() => loadPalaces().catch(() => null))
+  const palaces = useWorkspace()
   const { active, physical, collapsed } = usePrefs()
   const palace =
     palaces?.find((p) => p.id === active) ??
@@ -94,12 +95,11 @@ export default function Dashboard() {
       card.scrollIntoView({ block: 'nearest' })
     }
   }, [preview, full])
+  if (palaces===undefined) return <WorkspaceLoading />
   if (!palaces || !palace)
     return (
       <p className="p-8 text-muted-foreground">
-        {palaces === undefined
-          ? 'Opening your palaces…'
-          : 'Allow browser storage and reload to open your palaces.'}
+        Unable to sync your palaces. Check the connection and reload.
       </p>
     )
   const due = Object.values(palace.rooms).filter((r) => dueAt(r) <= now).length
@@ -163,6 +163,7 @@ export default function Dashboard() {
           expand={toggleFullscreen}
         />
       )}
+      <UpgradeModal />
       <dialog
         ref={dialog}
         className={modal === 'Navigation' ? 'drawer' : ''}

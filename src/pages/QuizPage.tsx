@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Play, Zap } from 'lucide-react'
 import { KeyboardArt } from '../../dashboard/components/palace'
 import { PageTitle, PalacePicker } from '../components/Common'
+import { useStudySession } from '../hooks/useStudySession'
 import { Quiz } from '../components/Quiz/Quiz'
 import { difficulties, type Room, type Workspace } from '../types'
 
@@ -18,14 +19,14 @@ function sample(rooms: Room[], count: number) {
 }
 
 export function QuizPage({ workspace }: { workspace: Workspace }) {
-  const [queue, setQueue] = useState<Room[]>([])
+  const {queue,setQueue,resume,save}=useStudySession(workspace.palace,'quiz')
   const [difficulty, setDifficulty] = useState('All levels')
   const [length, setLength] = useState(5)
   const rooms = Object.values(workspace.palace.rooms)
   const pool = rooms.filter((r) => difficulty === 'All levels' || r.difficulty === difficulty)
   const count = Math.min(length, pool.length)
   if (queue.length)
-    return <Quiz palace={workspace.palace} title="Quiz mode" queue={queue} finish={() => setQueue([])} />
+    return <Quiz save={save} resume={resume} palace={workspace.palace} title="Quiz mode" queue={queue} finish={() => setQueue([])} />
   return (
     <>
       <PageTitle title="Quiz mode" sub="Test yourself on a random selection of keys." />

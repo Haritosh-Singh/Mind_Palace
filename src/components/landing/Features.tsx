@@ -3,7 +3,6 @@ import { motion, useInView } from 'framer-motion'
 import { ArrowRight, Check, Sparkles, TimerReset } from 'lucide-react'
 import { keyByCode, keyLayout, units } from '../../data/keyLayout'
 import { mathematics } from '../../data/starter'
-import { study } from '../../utils/studyUrl'
 import { concepts, keyStyles, useDemoKey, useMedia } from './demo'
 import { Formula, KeyGrid, Parabola } from './KeyVisuals'
 import { Reveal } from './Sections'
@@ -136,7 +135,7 @@ function GeneratorFeature() {
           </div>
         </div>
       </div>
-      <a className="kp-btn kp-primary" href={study('generate')}>Open generator <ArrowRight size={16} aria-hidden /></a>
+      <a className="kp-btn kp-primary" href="/generate">Open generator <ArrowRight size={16} aria-hidden /></a>
     </article>
   )
 }

@@ -1,27 +1,15 @@
 import { create } from 'zustand'
-import { configError, type AIConfig } from '../lib/ai/config'
+import type { AIConfig } from '../lib/ai/config'
 
-const storageKey = 'keypalace-ai'
-
-function loadConfig(): AIConfig | null {
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) ?? 'null')
-    return configError(saved) ? null : saved
-  } catch {
-    return null
-  }
+// Provider secrets live only in this document. Purge credentials saved by older builds.
+try {
+  localStorage.removeItem('keypalace-ai')
+} catch {
+  // Storage can be unavailable in a private browsing session.
 }
-
-// Keep credentials separate from palace records, backups and general preferences.
-export const useAI = create<{ config: AIConfig | null }>(() => ({ config: loadConfig() }))
+export const useAI = create<{ config: AIConfig | null }>(() => ({ config:null }))
 
 export function saveConfig(config: AIConfig | null) {
-  try {
-    if (config) localStorage.setItem(storageKey, JSON.stringify(config))
-    else localStorage.removeItem(storageKey)
-    useAI.setState({ config })
-    return true
-  } catch {
-    return false
-  }
+  useAI.setState({config})
+  return true
 }

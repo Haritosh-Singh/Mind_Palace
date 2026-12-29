@@ -4,6 +4,7 @@ import {
   FlaskConical, Landmark, Layers, Pencil, Plus, Trash2, type LucideIcon,
 } from 'lucide-react'
 import subjects from '../data/sampleSubjects.json'
+import { Usage } from '../components/Usage'
 import { Modal, PageTitle } from '../components/Common'
 import { errorText, notify, selectPalace } from '../store/palaceStore'
 import { addCopies, createPalace, removePalace, renamePalace } from '../utils/db'
@@ -135,6 +136,7 @@ export function Palaces({ workspace }: { workspace: Workspace }) {
           New palace
         </button>
       </PageTitle>
+      <Usage />
       <div className="palace-grid">
         {workspace.palaces.map((p) => {
           const active = p.id === workspace.palace.id

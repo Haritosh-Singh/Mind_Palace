@@ -1,0 +1,26 @@
+{
+  "name": "keypalace",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build:amplify",
+    "output_directory": "dashboard/.amplify"
+  },
+  "backend": {
+    "auth": {
+      "appName": "KeyPalace",
+      "emailAndPassword": {
+        "enabled": true,
+        "requireEmailVerification": true,
+        "minPasswordLength": 12,
+        "maxPasswordLength": 128
+      },
+      "emailVerification": { "sendOnSignUp": true, "sendOnSignIn": true, "expiresIn": 3600 },
+      "rateLimit": { "enabled": true },
+      "session": { "expiresIn": 604800 }
+    }
+  },
+  "env": {
+    "preview": {},
+    "production": {}
+  }
+}

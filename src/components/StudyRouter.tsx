@@ -1,10 +1,11 @@
 import { useLayoutEffect, useState, type ReactNode } from 'react'
 import { Router, type Navigator, type To } from 'react-router-dom'
-import { study, subscribeToNavigation } from '../utils/studyUrl'
+import { study, studyPaths, subscribeToNavigation } from '../utils/studyUrl'
 
 function readPage() {
   if (window.location.pathname === '/generate') return '/generate'
-  if (window.location.pathname === '/keyboard-trainer') return '/trainer'
+  const route = Object.entries(studyPaths).find(([, url]) => url === location.pathname)
+  if (route) return '/' + route[0]
   return '/' + (new URLSearchParams(window.location.search).get('page') ?? '')
 }
 

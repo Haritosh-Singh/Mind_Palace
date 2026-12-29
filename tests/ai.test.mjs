@@ -14,8 +14,15 @@ const room = (code) => ({
   code, title: 'Charge', concept: 'Q = It', mnemonic: 'Queue of electrons', topic: 'Current', difficulty: 'Medium',
 })
 const mockKey = 'private-test-only'
-const generator = (provider = 'openai') => createGenerator({ ...defaults(provider), apiKey: mockKey })
+const generator = (provider = 'openai') => createGenerator({ ...defaults(provider), endpoint:provider==='compatible'?'https://provider.example/v1':'', apiKey: mockKey })
 const chatResponse = (answer) => Response.json({ choices: [{ message: { content: answer } }] })
+
+test('a local HTTP endpoint cannot receive keys', async (t)=>{
+  const transport=t.mock.method(globalThis,'fetch',()=>assert.fail('Key would leave the browser'))
+  const client=createGenerator({...defaults('compatible'),apiKey:mockKey})
+  await assert.rejects(client.generatePalace(input),/HTTPS/)
+  assert.equal(transport.mock.callCount(),0)
+})
 
 test('room schema requires exact count, shape, nonblank values, difficulty and unique layout codes', () => {
   const parse = (rooms, count = 1) => parseRooms(JSON.stringify(rooms), count, ['KeyQ', 'KeyW'])

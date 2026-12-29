@@ -1,3 +1,5 @@
+import { AccountSettings } from '../components/AccountSettings'
+import { useAccount } from '../services/account'
 import type { useInstallation } from '../hooks/useInstallation'
 import { useState } from 'react'
 import { useTheme } from 'next-themes'
@@ -16,6 +18,7 @@ export function Settings({
   workspace: Workspace
   installation: ReturnType<typeof useInstallation>
 }) {
+  const local = useAccount(s=>s.local)
   const { palace, palaces } = workspace
   const physical = usePrefs((state) => state.physical)
   const { resolvedTheme, setTheme } = useTheme()
@@ -48,7 +51,8 @@ export function Settings({
   }
   return (
     <>
-      <PageTitle title="Settings" sub="Preferences and study data are stored in this browser." />
+      <PageTitle title="Settings" sub={local ? "Preferences and study data are stored in this browser." : "Manage your account, preferences and study data."} />
+      {!local && <AccountSettings />}
       <section className="card stack">
         <h2>Preferences</h2>
         <label className="preference">
@@ -120,7 +124,7 @@ export function Settings({
         </label>
         {error && <p role="alert">{error}</p>}
       </section>
-      <section className="card stack">
+      {local && <section className="card stack">
         <h2>Use KeyPalace offline</h2>
         <p className="muted" role="status">
           {installation.ready
@@ -145,7 +149,7 @@ export function Settings({
             To install, choose Install app or Add to Home Screen in your browser menu where available.
           </p>
         )}
-      </section>
+      </section>}
       {imports.length > 0 && (
         <Modal
           close={() => {

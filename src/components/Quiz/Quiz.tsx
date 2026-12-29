@@ -14,13 +14,17 @@ export function Quiz({
   queue,
   finish,
   title,
+  resume = [],
+  save,
 }: {
+  resume?: Rating[]
+  save?: (ratings:Rating[])=>void
   palace: Palace
   queue: Room[]
   finish: () => void
   title: string
 }) {
-  const [results, setResults] = useState<{ result: Rating }[]>([])
+  const [results, setResults] = useState<{ result: Rating }[]>(()=>resume.map(result=>({result})))
   const [revealed, reveal] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -34,6 +38,7 @@ export function Quiz({
     try {
       await rateRoom(palace.id, room.code, result)
       setResults([...results, { result }])
+      save?.([...results.map(item=>item.result),result])
       reveal(false)
       setError('')
       window.scrollTo(0, 0)

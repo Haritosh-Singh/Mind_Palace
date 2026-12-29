@@ -2,12 +2,12 @@
 
 import { useEffect } from 'react'
 import { keyByCode } from '../../../src/data/keyLayout'
-import { study } from '../../../src/utils/studyUrl'
+
 
 export default function KeyboardTrainer() {
   useEffect(() => {
     const code = new URLSearchParams(location.search).get('key')
-    const target = new URL(study('trainer'), location.origin)
+    const target = new URL('/study/index.html?page=trainer', location.origin)
     if (code && keyByCode.has(code)) target.searchParams.set('key', code)
     location.replace(target.href)
   }, [])

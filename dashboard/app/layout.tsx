@@ -1,3 +1,4 @@
+import { SessionReturn } from '../components/SessionReturn'
 import { ThemeProvider } from 'next-themes'
 import '@fontsource-variable/inter'
 import '@fontsource-variable/jetbrains-mono'
@@ -23,6 +24,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           storageKey="keypalace-theme"
           disableTransitionOnChange
         >
+          <SessionReturn />
           {children}
         </ThemeProvider>
       </body>

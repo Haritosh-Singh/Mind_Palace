@@ -171,7 +171,7 @@ export default function Home({ dashboard = '/dashboard' }: { dashboard?: string 
           </section>
         </main>
         <footer className="kp-end kp-wrap flex items-center justify-between">
-          <Brand /><a href="#top">Back to top <ArrowUp size={15} aria-hidden /></a>
+          <Brand />{dashboard === '/dashboard' && <a href="/pricing">Pricing</a>}<a href="#top">Back to top <ArrowUp size={15} aria-hidden /></a>
         </footer>
       </div>
     </MotionConfig>

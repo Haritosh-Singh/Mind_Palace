@@ -47,6 +47,9 @@ export function configError(config: AIConfig) {
   if (config.provider === 'compatible' && !compatibleURL(config.endpoint)) {
     return 'Use an HTTPS base URL or HTTP on localhost, without credentials, query or fragment.'
   }
+  if (config.provider === 'compatible' && config.apiKey && !compatibleURL(config.endpoint)?.startsWith('https:')) {
+    return 'API keys require an HTTPS endpoint.'
+  }
   if (typeof config.apiKey !== 'string' || (config.provider !== 'compatible' && !config.apiKey.trim())) {
     return 'Enter an API key for this provider.'
   }

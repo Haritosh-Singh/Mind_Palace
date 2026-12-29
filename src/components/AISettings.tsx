@@ -1,3 +1,4 @@
+import { useAccount, api } from '../services/account'
 import { useState, type FormEvent } from 'react'
 import { LockKeyhole } from 'lucide-react'
 import { configError, defaults, providers, type Provider } from '../lib/ai/config'
@@ -6,8 +7,11 @@ import { notify } from '../store/palaceStore'
 import '../styles/generator.css'
 
 export function AISettings({ close }: { close?: () => void }) {
+  const {local,account} = useAccount()
+  const [visible,show] = useState(false)
   const saved = useAI((s) => s.config)
-  const [config, setConfig] = useState(saved ?? defaults('openai'))
+  const preferred = account?.profile.preferredProvider
+  const [config, setConfig] = useState(saved ?? defaults(preferred === 'anthropic' || preferred === 'gemini' ? preferred : 'openai'))
   const [error, setError] = useState('')
   const compatible = config.provider === 'compatible'
 
@@ -19,7 +23,8 @@ export function AISettings({ close }: { close?: () => void }) {
     if (!saveConfig(next)) return setError('Cannot save settings. Allow storage in this browser.')
     setConfig(next)
     setError('')
-    notify('AI settings saved')
+    if (!local) void api('me','PATCH',{preferredProvider:next.provider}).catch(()=>notify('Could not save preferred provider.'))
+    notify('Key ready for this session')
     close?.()
   }
 
@@ -35,7 +40,7 @@ export function AISettings({ close }: { close?: () => void }) {
       <div className="form-grid">
         <label>Provider
           <select value={config.provider} onChange={(e) => setConfig(defaults(e.target.value as Provider))}>
-            {Object.entries(providers).map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
+            {Object.entries(providers).filter(([id])=>local || id!=='compatible').map(([id, { label }]) => <option key={id} value={id}>{label}</option>)}
           </select>
         </label>
         <label>Model
@@ -50,14 +55,17 @@ export function AISettings({ close }: { close?: () => void }) {
           <p className="small muted full">Use http://localhost:11434/v1 for Ollama or https://openrouter.ai/api/v1 for OpenRouter. Only use endpoints you trust. Changing the URL clears the key field.</p>
         </>}
         <label className="full">API key{compatible && ' (optional for local models)'}
-          <input type="password" required={!compatible} value={config.apiKey} autoComplete="off"
+          <input type={visible ? "text" : "password"} required={!compatible} value={config.apiKey} autoComplete="off"
             spellCheck={false} placeholder="Paste your API key"
             onChange={(e) => setConfig({ ...config, apiKey: e.target.value })} />
         </label>
       </div>
+      <button type="button" className="link self-start" onClick={()=>show(!visible)}>
+        {visible ? 'Hide API key' : 'Show API key'}
+      </button>
       <div className="ai-note">
         <LockKeyhole size={17} />
-        <p>Stored in this browser’s local storage. Anyone with access to this profile or scripts on this site can read the key. Use a restricted key on a private device. Generation sends your study details and notes to this provider and may incur charges.</p>
+        <p>Your key stays in memory and is cleared after a generation. Your provider receives your study details and may charge for usage.</p>
       </div>
       {error && <p role="alert">{error}</p>}
       <div className="row wrap">

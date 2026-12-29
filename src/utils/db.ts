@@ -1,100 +1,63 @@
-import { newId } from './id'
-import Dexie, { type Table } from 'dexie'
 import type { Content, Palace, PalaceInfo, Rating } from '../types'
-import { starterPalaces } from '../data/starter'
-import { masteryAfter, schedule } from './review'
+import { api, syncWorkspace, useAccount, upgrade } from '../services/account'
+import { canCreateRoom } from '../services/entitlements'
+import * as local from './localDb'
 
-const db = new Dexie('keypalace')
-db.version(1).stores({ palaces: 'id, createdAt' })
-const palaces: Table<Palace, string> = db.table('palaces')
-db.on('populate', () => palaces.bulkAdd(starterPalaces()))
+export const loadPalaces = local.loadPalaces
+const offline = () => useAccount.getState().local
 
-export async function loadPalaces() {
-  const list = await palaces.toArray()
-  return list.sort((a, b) => a.createdAt - b.createdAt || a.name.localeCompare(b.name))
+function checkCapacity(count: number) {
+  const account = useAccount.getState().account
+  if (account && !canCreateRoom(account.access, count)) {
+    const message = 'You need more available rooms to save this selection.'
+    upgrade(message)
+    throw new Error(message)
+  }
 }
-
-// Read the current record inside the write transaction to preserve concurrent edits to other keys.
-async function change(id: string, update: (palace: Palace) => void) {
-  return db.transaction('rw', palaces, async () => {
-    const palace = await palaces.get(id)
-    if (!palace) throw new Error('This palace no longer exists.')
-    update(palace)
-    palace.updatedAt = Date.now()
-    await palaces.put(palace)
-  })
+async function change(path: string, method: string, data?: unknown) {
+  const response = await api<{ ids?: string[] }>(path, method, data)
+  await syncWorkspace()
+  return response
 }
-
 export async function createPalace(info: PalaceInfo) {
-  const now = Date.now()
-  return palaces.add({ ...info, id: newId(), createdAt: now, updatedAt: now, rooms: {} })
+  if (offline()) return local.createPalace(info)
+  const { ids } = await change('palaces', 'POST', info)
+  return ids![0]
 }
-
-export const renamePalace = (id: string, info: PalaceInfo) => change(id, (p) => Object.assign(p, info))
-
+export async function renamePalace(id: string, info: PalaceInfo) {
+  if (offline()) return local.renamePalace(id, info)
+  await change('palaces/' + id, 'PATCH', info)
+}
 export async function removePalace(id: string) {
-  await db.transaction('rw', palaces, async () => {
-    if ((await palaces.count()) <= 1)
-      throw new Error('Create another palace before deleting the last one.')
-    await palaces.delete(id)
-  })
+  if (offline()) return local.removePalace(id)
+  await change('palaces/' + id, 'DELETE')
 }
-
-export function addCopies(sources: Palace[], duplicate = false) {
-  return db.transaction('rw', palaces, async () => {
-    const names = new Set((await palaces.toArray()).map((p) => p.name.toLowerCase()))
-    const copies = sources.map((source) => {
-      const copy = structuredClone(source)
-      copy.id = newId()
-      let n = 1
-      while (names.has(copy.name.toLowerCase())) {
-        const suffix = n === 1 ? ' (copy)' : ' (copy ' + n + ')'
-        copy.name = source.name.slice(0, 60 - suffix.length) + suffix
-        n++
-      }
-      names.add(copy.name.toLowerCase())
-      if (duplicate) copy.createdAt = copy.updatedAt = Date.now()
-      for (const room of Object.values(copy.rooms)) {
-        room.id = newId()
-        if (duplicate) {
-          room.history = []
-          room.mastery = 'Learning'
-          room.createdAt = room.updatedAt = copy.createdAt
-        }
-      }
-      return copy
-    })
-    await palaces.bulkAdd(copies)
-    return copies
-  })
+export async function addCopies(sources: Palace[], duplicate = false) {
+  if (offline()) return local.addCopies(sources, duplicate)
+  checkCapacity(sources.reduce((sum, p) => sum + Object.keys(p.rooms).length, 0))
+  const { ids } = await change('palaces', 'POST', { sources, duplicate })
+  return ids!.map((id) => ({ id }))
 }
-
-export function saveRoom(id: string, code: string, content: Content) {
-  return change(id, (p) => {
-    const old = p.rooms[code]
-    const now = Date.now()
-    p.rooms[code] = {
-      ...content,
-      id: old?.id ?? newId(),
-      code,
-      history: old?.history ?? [],
-      createdAt: old?.createdAt ?? now,
-      updatedAt: now,
-    }
-  })
+function currentRoom(palaceId: string, code: string) {
+  return useAccount.getState().account?.palaces.find((p) => p.id === palaceId)?.rooms[code]
 }
-
-export const removeRoom = (id: string, code: string) =>
-  change(id, (p) => {
-    delete p.rooms[code]
-  })
-
-export function rateRoom(id: string, code: string, result: Rating) {
-  return change(id, (p) => {
-    const room = p.rooms[code]
-    if (!room) throw new Error('This room no longer exists.')
-    const review = schedule(room.history.at(-1), result, Date.now())
-    room.history.push(review)
-    room.mastery = masteryAfter(review)
-  })
+export async function saveRoom(palaceId: string, code: string, content: Content) {
+  if (offline()) return local.saveRoom(palaceId, code, content)
+  const room = currentRoom(palaceId, code)
+  if (room) await change('rooms/' + room.id, 'PATCH', content)
+  else {
+    checkCapacity(1)
+    await change('rooms', 'POST', { palaceId, code, content })
+  }
+}
+export async function removeRoom(palaceId: string, code: string) {
+  if (offline()) return local.removeRoom(palaceId, code)
+  const room = currentRoom(palaceId, code)
+  if (room) await change('rooms/' + room.id, 'DELETE')
+}
+export async function rateRoom(palaceId: string, code: string, rating: Rating) {
+  if (offline()) return local.rateRoom(palaceId, code, rating)
+  const room = currentRoom(palaceId, code)
+  if (!room) throw new Error('This room no longer exists.')
+  await change('rooms/' + room.id, 'PATCH', { rating })
 }
