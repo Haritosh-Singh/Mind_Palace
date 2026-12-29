@@ -22,6 +22,8 @@ import { StudyRouter } from './components/StudyRouter'
 import { study, subscribeToNavigation } from './utils/studyUrl'
 import './App.css'
 
+const Generate = lazy(() => import('./pages/Generate'))
+
 function App() {
   const { active, dark } = usePrefs()
   const { room, message } = useUI()
@@ -55,6 +57,14 @@ function App() {
           <Route path="/" element={<StudyHome workspace={workspace} now={now} />} />
           <Route path="/trainer" element={<Learn workspace={workspace} />} />
           <Route path="/palaces" element={<Palaces workspace={workspace} />} />
+          <Route
+            path="/generate"
+            element={
+              <Suspense fallback={<p role="status">Opening generator…</p>}>
+                <Generate />
+              </Suspense>
+            }
+          />
           <Route path="/recall" element={<Recall key={palace.id} workspace={workspace} now={now} />} />
           <Route path="/quiz" element={<QuizPage key={palace.id} workspace={workspace} />} />
           <Route path="/walkthrough" element={<Walkthrough key={palace.id} workspace={workspace} />} />
@@ -82,7 +92,7 @@ const Home = import.meta.env.BASE_URL === '/study/' ? null : lazy(() => import('
 
 export function Standalone() {
   const inStudy = useSyncExternalStore(subscribeToNavigation, () =>
-    new URLSearchParams(location.search).has('page'),
+    location.pathname === '/generate' || new URLSearchParams(location.search).has('page'),
   )
   return inStudy || !Home ? <App /> : (
     <Suspense>

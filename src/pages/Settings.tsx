@@ -2,6 +2,7 @@ import type { useInstallation } from '../hooks/useInstallation'
 import { useState } from 'react'
 import { Download, Printer, Upload } from 'lucide-react'
 import { Modal, PageTitle, PalacePicker } from '../components/Common'
+import { AISettings } from '../components/AISettings'
 import { errorText, notify, selectPalace, usePrefs } from '../store/palaceStore'
 import type { Palace, Workspace } from '../types'
 import { addCopies } from '../utils/db'
@@ -66,6 +67,10 @@ export function Settings({
             onChange={() => usePrefs.setState({ physical: !physical })}
           />
         </label>
+      </section>
+      <section className="card stack ai-settings">
+        <h2>AI Palace Generator</h2>
+        <AISettings />
       </section>
       <section className="card stack">
         <div className="row wrap">
