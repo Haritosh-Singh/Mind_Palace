@@ -1,5 +1,6 @@
 import type { useInstallation } from '../hooks/useInstallation'
 import { useState } from 'react'
+import { useTheme } from 'next-themes'
 import { Download, Printer, Upload } from 'lucide-react'
 import { Modal, PageTitle, PalacePicker } from '../components/Common'
 import { AISettings } from '../components/AISettings'
@@ -16,7 +17,8 @@ export function Settings({
   installation: ReturnType<typeof useInstallation>
 }) {
   const { palace, palaces } = workspace
-  const { dark, physical } = usePrefs()
+  const physical = usePrefs((state) => state.physical)
+  const { resolvedTheme, setTheme } = useTheme()
   const [imports, setImports] = useState<Palace[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -54,8 +56,8 @@ export function Settings({
           <input
             type="checkbox"
             role="switch"
-            checked={dark}
-            onChange={() => usePrefs.setState({ dark: !dark })}
+            checked={resolvedTheme === 'dark'}
+            onChange={(event) => setTheme(event.target.checked ? 'dark' : 'light')}
           />
         </label>
         <label className="preference">

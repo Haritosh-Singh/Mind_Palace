@@ -1,10 +1,23 @@
 import { useState, type FormEvent } from 'react'
-import { Check, Copy, Landmark, Pencil, Plus, Trash2 } from 'lucide-react'
+import {
+  ArrowRight, Atom, BookOpen, Brain, Calculator, Check, Copy, Dna,
+  FlaskConical, Landmark, Layers, Pencil, Plus, Trash2, type LucideIcon,
+} from 'lucide-react'
 import subjects from '../data/sampleSubjects.json'
 import { Modal, PageTitle } from '../components/Common'
 import { errorText, notify, selectPalace } from '../store/palaceStore'
 import { addCopies, createPalace, removePalace, renamePalace } from '../utils/db'
 import type { Palace, Workspace } from '../types'
+
+const subjectIcons: Record<string, LucideIcon> = {
+  Biology: Dna,
+  Chemistry: FlaskConical,
+  English: BookOpen,
+  'General Knowledge': Landmark,
+  Mathematics: Calculator,
+  Physics: Atom,
+  Reasoning: Brain,
+}
 
 function PalaceForm({
   workspace,
@@ -125,17 +138,27 @@ export function Palaces({ workspace }: { workspace: Workspace }) {
       <div className="palace-grid">
         {workspace.palaces.map((p) => {
           const active = p.id === workspace.palace.id
+          const Icon = Object.hasOwn(subjectIcons, p.subject) ? subjectIcons[p.subject] : Layers
+          const filled = Object.keys(p.rooms).length
+          const subtitle = p.description || (p.subject !== p.name ? p.subject : '')
           return (
             <article className={'card stack palace' + (active ? ' current' : '')} key={p.id}>
-              <div className="row">
-                <Landmark className="accent" />
-                <span className="muted small">{Object.keys(p.rooms).length} / 104 keys</span>
+              <div className="palace-heading grow">
+                <div className="mode-icon"><Icon size={21} /></div>
+                <div>
+                  <h2>{p.name}</h2>
+                  {subtitle && <p className="small muted">{subtitle}</p>}
+                </div>
               </div>
-              <div className="grow">
-                <h2>{p.name}</h2>
-                <p className="muted">{p.description || p.subject}</p>
+              <div className="palace-progress">
+                <span className="small muted">
+                  <b className="font-mono">{filled}</b> / <span className="font-mono">104</span> keys filled
+                </span>
+                <div className="track">
+                  <span style={{ width: (filled / 104) * 100 + '%' }} />
+                </div>
               </div>
-              <div className="row">
+              <div className="row palace-actions">
                 <button className="link" disabled={active} onClick={() => selectPalace(p.id)}>
                   {active ? (
                     <>
@@ -143,7 +166,9 @@ export function Palaces({ workspace }: { workspace: Workspace }) {
                       Active
                     </>
                   ) : (
-                    'Switch palace'
+                    <>
+                      Switch palace <ArrowRight />
+                    </>
                   )}
                 </button>
                 <div className="flex">

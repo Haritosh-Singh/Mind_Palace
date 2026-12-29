@@ -1,50 +1,25 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import {
-  Brain,
-  ChartNoAxesColumn,
-  CircleHelp,
-  CloudCheck,
-  Keyboard,
-  Layers,
-  Sparkles,
-  LayoutDashboard,
-  Menu,
-  Moon,
-  PanelLeft,
-  Search,
-  Settings,
-  Sun,
-  TimerReset,
-  X,
-  Zap,
-  Flame,
-  Route,
-} from 'lucide-react'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
+import { links, Sidebar, Topbar, ThemeChoice, type WorkspaceLinkProps } from '../../dashboard/components/navigation'
 import { usePrefs, useUI } from '../store/palaceStore'
 import { dueAt, streak } from '../utils/review'
 import type { Workspace } from '../types'
 import { Modal } from './Common'
 import { SearchRooms } from './SearchRooms'
 
-const links = [
-  { path: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { path: '/palaces', label: 'My Palaces', icon: Layers },
-  { path: '/generate', label: 'AI Palace Generator', icon: Sparkles },
-  { path: '/trainer', label: 'Keyboard Trainer', icon: Keyboard, group: 'Study' },
-  { path: '/recall', label: 'Recall Practice', icon: Brain },
-  { path: '/quiz', label: 'Quiz Mode', icon: Zap },
-  { path: '/reviews', label: 'Spaced Repetition', icon: TimerReset },
-  { path: '/walkthrough', label: 'Walkthrough', icon: Route },
-  { path: '/progress', label: 'Progress & Analytics', icon: ChartNoAxesColumn, group: 'Insights' },
-]
+export function StudyLink({ path, ...props }: WorkspaceLinkProps) {
+  if (!path && import.meta.env.BASE_URL === '/study/' && navigator.onLine) {
+    return <a {...props} href="/dashboard" aria-current={undefined} />
+  }
+  return <NavLink to={'/' + path} {...props} />
+}
 
 function MobileMenu({ children, close }: { children: ReactNode; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
-    const media = matchMedia('(min-width:1001px)')
+    const media = matchMedia('(min-width:1024px)')
     const dismiss = () => dialog.close()
     media.addEventListener('change', dismiss)
     return () => {
@@ -55,7 +30,7 @@ function MobileMenu({ children, close }: { children: ReactNode; close: () => voi
   return (
     <dialog
       ref={ref}
-      className="mobile-nav"
+      className="drawer"
       aria-label="Navigation"
       onClose={(e) => {
         if (!e.currentTarget.open) close()
@@ -64,7 +39,7 @@ function MobileMenu({ children, close }: { children: ReactNode; close: () => voi
         if (e.target === ref.current) close()
       }}
     >
-      <aside className="sidebar">{children}</aside>
+      {children}
     </dialog>
   )
 }
@@ -78,7 +53,7 @@ export function Layout({
   workspace: Workspace
   now: number
 }) {
-  const { collapsed, dark, physical } = usePrefs()
+  const collapsed = usePrefs((state) => state.collapsed)
   const [menu, showMenu] = useState(false)
   const { search, help } = useUI()
   const { pathname } = useLocation()
@@ -87,94 +62,40 @@ export function Layout({
     workspace.palaces.flatMap((p) => Object.values(p.rooms).flatMap((room) => room.history)),
     now,
   )
-  const name = links.find((l) => l.path === pathname)?.label ?? 'Settings'
+  const name = links.find(([path]) => '/' + path === pathname)?.[1] ?? 'Settings'
   useEffect(() => {
     document.title = name + ' · KeyPalace'
     window.scrollTo(0, 0)
   }, [name])
-  const nav = (
-    <>
-      <div className="brand">
-        <img src={`${import.meta.env.BASE_URL}favicon.svg`} width="35" height="35" alt="" />
-        <span>KeyPalace</span>
-        {menu && (
-          <button className="icon ml-auto" aria-label="Close menu" onClick={() => showMenu(false)}>
-            <X />
-          </button>
-        )}
-      </div>
-      <nav onClick={() => showMenu(false)} aria-label="Main">
-        {links.map(({ label, icon: Icon, path, group }) => (
-          <div key={path}>
-            {group && <div className="nav-label">{group}</div>}
-            {path === '/' && import.meta.env.BASE_URL === '/study/' && navigator.onLine ? (
-              <a href="/dashboard" title={label} aria-label={label}><Icon /><span>{label}</span></a>
-            ) : <NavLink aria-label={label} to={path} title={label}>
-              <Icon />
-              <span>{label}</span>
-              {path === '/reviews' && due > 0 && <small>{due}</small>}
-            </NavLink>}
-          </div>
-        ))}
-        <div className="nav-bottom">
-          <NavLink to="/settings" title="Settings">
-            <Settings />
-            <span>Settings</span>
-          </NavLink>
-          <button onClick={() => useUI.setState({ help: true })} title="Help & shortcuts">
-            <CircleHelp />
-            <span>Help & shortcuts</span>
-          </button>
-        </div>
-      </nav>
-      <div className="local">
-        <CloudCheck size={17} />
-        <span>Saved on device</span>
-      </div>
-    </>
-  )
+  const side = {
+    Link: StudyLink,
+    due,
+    help() {
+      showMenu(false)
+      useUI.setState({ help: true })
+    },
+  }
   return (
-    <div className={'shell' + (collapsed ? ' collapsed' : '')}>
-      <aside className="sidebar">{nav}</aside>
-      {menu && <MobileMenu close={() => showMenu(false)}>{nav}</MobileMenu>}
-      <div className="content">
-        <header className="topbar">
-          <button
-            className="icon desktop-toggle"
-            title="Toggle sidebar"
-            aria-label="Toggle sidebar"
-            onClick={() => usePrefs.setState({ collapsed: !collapsed })}
-          >
-            <PanelLeft />
-          </button>
-          <button className="icon mobile-toggle" aria-label="Open menu" onClick={() => showMenu(true)}>
-            <Menu />
-          </button>
-          <i className="divider" />
-          <span className="page-name">{name}</span>
-          <button
-            className="search"
-            aria-label="Search rooms"
-            onClick={() => useUI.setState({ search: true })}
-          >
-            <Search size={17} />
-            <span>Search rooms...</span>
-            {physical && <kbd>Ctrl K</kbd>}
-          </button>
-          <Link className="streak" to="/progress" title={days + ' day streak'}>
-            <Flame size={19} fill="#ffb450" />
-            <span>{days} day streak</span>
-          </Link>
-          <i className="divider" />
-          <button
-            className="icon"
-            title={dark ? 'Light mode' : 'Dark mode'}
-            aria-label="Toggle theme"
-            onClick={() => usePrefs.setState({ dark: !dark })}
-          >
-            {dark ? <Sun /> : <Moon />}
-          </button>
-        </header>
+    <div className="shell flex">
+      <aside className={collapsed ? 'rail compact' : 'rail'}>
+        <Sidebar {...side} />
+      </aside>
+      {menu && (
+        <MobileMenu close={() => showMenu(false)}>
+          <Sidebar {...side} close={() => showMenu(false)} />
+        </MobileMenu>
+      )}
+      <div className="min-w-0 flex-1">
+        <Topbar
+          title={name}
+          Link={StudyLink}
+          days={days}
+          toggle={() => {
+            if (matchMedia('(max-width:1023px)').matches) showMenu(true)
+            else usePrefs.setState({ collapsed: !collapsed })
+          }}
+          search={() => useUI.setState({ search: true })}
+        />
         <main>{children}</main>
       </div>
       {search && <SearchRooms workspace={workspace} />}
@@ -209,6 +130,10 @@ export function Layout({
                 Use the search button to find rooms across palaces. Export backups in Settings before
                 clearing site data or moving devices.
               </p>
+            </div>
+            <div className="stack">
+              <h3>Theme</h3>
+              <ThemeChoice />
             </div>
           </div>
         </Modal>

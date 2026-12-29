@@ -76,7 +76,7 @@ export function Analytics({ workspace, now }: { workspace: Workspace; now: numbe
         title="Progress & analytics"
         sub="Across all palaces. Accuracy is the share of reviews rated “Remembered”."
       />
-      <div className="stats">
+      <div className="metrics">
         {Object.entries(stats).map(([name, value]) => (
           <div className="card stat" key={name}>
             {name}

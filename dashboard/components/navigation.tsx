@@ -21,12 +21,18 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useTheme } from 'next-themes'
+import type { ComponentPropsWithoutRef, ComponentType } from 'react'
 import { Button } from './ui/button'
 import { usePrefs } from '../../src/store/palaceStore'
 import { study } from '../../src/utils/studyUrl'
 
-export { study }
-const links: [string, string, LucideIcon, string?][] = [
+export type WorkspaceLinkProps = ComponentPropsWithoutRef<'a'> & { path: string }
+
+export function WorkspaceLink({ path, ...props }: WorkspaceLinkProps) {
+  return <a href={path ? study(path) : '/dashboard'} {...props} />
+}
+
+export const links: [string, string, LucideIcon, string?][] = [
   ['', 'Dashboard', LayoutDashboard],
   ['palaces', 'My Palaces', Layers],
   ['generate', 'AI Palace Generator', Sparkles],
@@ -41,10 +47,12 @@ export function Sidebar({
   due,
   help,
   close,
+  Link = WorkspaceLink,
 }: {
   due: number
   help: () => void
   close?: () => void
+  Link?: ComponentType<WorkspaceLinkProps>
 }) {
   return (
     <div className="side">
@@ -63,12 +71,13 @@ export function Sidebar({
           </button>
         )}
       </div>
-      <nav>
+      <nav aria-label="Main">
         {links.map(([path, label, Icon, group]) => (
           <div key={label}>
             {group && <div className="eyebrow">{group}</div>}
-            <a
-              href={path ? study(path) : '/dashboard'}
+            <Link
+              path={path}
+              onClick={close}
               aria-label={label}
               title={label}
               aria-current={!path ? 'page' : undefined}
@@ -78,24 +87,24 @@ export function Sidebar({
               {path === 'reviews' && !!due && (
                 <small className="font-mono">{due}</small>
               )}
-            </a>
+            </Link>
           </div>
         ))}
+        <div className="mt-auto pt-8">
+          <Link path="settings" onClick={close} title="Settings" aria-label="Settings">
+            <Settings />
+            <span>Settings</span>
+          </Link>
+          <button title="Help & shortcuts" onClick={help}>
+            <CircleHelp />
+            <span>Help & shortcuts</span>
+          </button>
+        </div>
       </nav>
-      <div className="mt-auto pt-8">
-        <a href={study('settings')} title="Settings">
-          <Settings />
-          <span>Settings</span>
-        </a>
-        <button title="Help & shortcuts" onClick={help}>
-          <CircleHelp />
-          <span>Help & shortcuts</span>
-        </button>
-        <footer>
-          <CloudCheck />
-          <span>Saved on device</span>
-        </footer>
-      </div>
+      <footer>
+        <CloudCheck />
+        <span>Saved on device</span>
+      </footer>
     </div>
   )
 }
@@ -105,11 +114,7 @@ export function ThemeToggle() {
     <button
       aria-label="Toggle theme"
       className="tool"
-      onClick={() => {
-        const dark = resolvedTheme !== 'dark'
-        setTheme(dark ? 'dark' : 'light')
-        usePrefs.setState({ dark })
-      }}
+      onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
     >
       <Sun className="sun" />
       <Moon className="moon" />
@@ -120,23 +125,32 @@ export function Topbar({
   toggle,
   search,
   days,
+  title = 'Dashboard',
+  Link = WorkspaceLink,
 }: {
   toggle: () => void
   search: () => void
   days: number
+  title?: string
+  Link?: ComponentType<WorkspaceLinkProps>
 }) {
+  const Title = title === 'Dashboard' ? 'h1' : 'span'
+  const physical = usePrefs((state) => state.physical)
   return (
     <header className="flex h-16 items-center border-b px-4 lg:px-8">
       <button
         aria-label="Toggle sidebar"
-        className="tool -ml-2"
+        className="tool -ml-2 desktop-toggle"
         onClick={toggle}
       >
         <PanelLeft />
       </button>
-      <h1 className="ml-3 border-l pl-4 text-lg font-semibold tracking-tight">
-        Dashboard
-      </h1>
+      <button aria-label="Open menu" className="tool -ml-2 mobile-toggle" onClick={toggle}>
+        <PanelLeft />
+      </button>
+      <Title className="ml-3 truncate border-l pl-4 pr-2 text-base font-semibold tracking-tight sm:text-lg">
+        {title}
+      </Title>
       <button
         className="search ml-auto"
         onClick={search}
@@ -144,15 +158,15 @@ export function Topbar({
       >
         <Search size={17} />
         <span>Search rooms...</span>
-        <kbd className="font-mono">Ctrl K</kbd>
+        {physical && <kbd className="font-mono">Ctrl K</kbd>}
       </button>
-      <a
-        href={study('progress')}
-        className="mx-5 hidden items-center gap-2 text-sm sm:flex"
+      <Link
+        path="progress"
+        className="mx-5 hidden shrink-0 items-center gap-2 text-sm sm:flex"
       >
         <Flame size={19} className="text-primary" />
         <span>{days} day streak</span>
-      </a>
+      </Link>
       <div className="sm:border-l sm:pl-4">
         <ThemeToggle />
       </div>

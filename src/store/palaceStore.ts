@@ -3,7 +3,6 @@ import { persist } from 'zustand/middleware'
 
 interface Preferences {
   active: string
-  dark: boolean
   physical: boolean
   collapsed: boolean
   positions: Record<string, number>
@@ -12,12 +11,22 @@ export const usePrefs = create(
   persist<Preferences>(
     () => ({
       active: '',
-      dark: false,
       physical: true,
       collapsed: false,
       positions: {},
     }),
-    { name: 'keypalace-preferences' },
+    {
+      name: 'keypalace-preferences',
+      version: 1,
+      migrate(saved) {
+        const { dark, ...preferences } = saved as Preferences & { dark?: boolean }
+        // The old study app saved a separate flag. An explicit dashboard choice takes precedence.
+        if (dark && !localStorage.getItem('keypalace-theme')) {
+          localStorage.setItem('keypalace-theme', 'dark')
+        }
+        return preferences
+      },
+    },
   ),
 )
 

@@ -25,12 +25,9 @@ import './App.css'
 const Generate = lazy(() => import('./pages/Generate'))
 
 function App() {
-  const { active, dark } = usePrefs()
+  const active = usePrefs((state) => state.active)
   const { room, message } = useUI()
 
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', dark)
-  }, [dark])
   useSearchShortcut()
   const installation = useInstallation()
   const palaces = useLiveQuery(() => loadPalaces().catch(() => null))

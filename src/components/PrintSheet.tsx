@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { Keyboard, Legend } from './Keyboard/Keyboard'
+import { Keyboard } from './Keyboard/Keyboard'
+import { Legend } from './Keyboard/KeyFace'
 import { keys } from '../data/keyLayout'
 import type { Palace } from '../types'
 import '../styles/print.css'

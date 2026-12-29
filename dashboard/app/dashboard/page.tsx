@@ -1,7 +1,6 @@
 'use client'
 import { useEffect, useState, useRef } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useTheme } from 'next-themes'
 import { X } from 'lucide-react'
 import { loadPalaces } from '../../../src/utils/db'
 import { dueAt, streak } from '../../../src/utils/review'
@@ -13,15 +12,13 @@ import { PalaceHeader, PracticeModes } from '../../components/palace'
 import { KeyboardOverview, type Preview } from '../../components/keyboard'
 export default function Dashboard() {
   const palaces = useLiveQuery(() => loadPalaces().catch(() => null))
-  const { active, physical } = usePrefs()
+  const { active, physical, collapsed } = usePrefs()
   const palace =
     palaces?.find((p) => p.id === active) ??
     palaces?.find((p) => p.name === 'Mathematics') ??
     palaces?.[0]
   const now = useClock(palace)
-  const { resolvedTheme } = useTheme()
-  const [collapsed, collapse] = useState(false),
-    [full, expand] = useState(false),
+  const [full, expand] = useState(false),
     [preview, setPreview] = useState<Preview>(null),
     [modal, show] = useState(''),
     [query, search] = useState('')
@@ -34,9 +31,6 @@ export default function Dashboard() {
   useEffect(() => {
     if (palace && palace.id !== active) selectPalace(palace.id)
   }, [palace, active])
-  useEffect(() => {
-    if (resolvedTheme) usePrefs.setState({ dark: resolvedTheme === 'dark' })
-  }, [resolvedTheme])
   useEffect(() => {
     if (modal) {
       dialog.current?.showModal()
@@ -142,7 +136,7 @@ export default function Dashboard() {
           toggle={() =>
             matchMedia('(max-width:1023px)').matches
               ? show('Navigation')
-              : collapse(!collapsed)
+              : usePrefs.setState({ collapsed: !collapsed })
           }
           search={() => show('Search rooms')}
         />

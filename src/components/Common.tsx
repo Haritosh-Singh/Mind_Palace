@@ -49,15 +49,13 @@ export function Modal({
 
 export function PalacePicker({
   workspace: { palace, palaces },
-  large,
 }: {
   workspace: Workspace
-  large?: boolean
 }) {
   return (
-    <div className={'picker' + (large ? ' large' : '')}>
+    <div className="picker">
       <span>{palace.name}</span>
-      <ChevronDown size={large ? 22 : 16} />
+      <ChevronDown size={16} />
       <select
         aria-label="Active palace"
         value={palace.id}
@@ -97,8 +95,8 @@ export function Badge({ room }: { room: Room }) {
   return <span className={'badge ' + tone(room)}>{room.mastery}</span>
 }
 
-export function KeyTile({ code, room }: { code: string; room?: Room }) {
-  return <span className={'tile ' + (room ? tone(room) : 'violet')}>{keyName(code)}</span>
+export function KeyTile({ code }: { code: string }) {
+  return <span className="tile">{keyName(code)}</span>
 }
 
 export function Empty({ children }: { children: ReactNode }) {

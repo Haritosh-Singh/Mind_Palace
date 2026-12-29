@@ -23,7 +23,7 @@ export function Reviews({ workspace, now }: { workspace: Workspace; now: number 
       >
         <PalacePicker workspace={workspace} />
       </PageTitle>
-      <div className="stats">
+      <div className="metrics">
         {(Object.keys(groups) as (keyof typeof groups)[]).map((name) => (
           <button
             className="card stat"

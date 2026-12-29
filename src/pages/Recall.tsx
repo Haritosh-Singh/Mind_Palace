@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Brain, Play } from 'lucide-react'
-import { Empty, PageTitle, PalacePicker } from '../components/Common'
+import { KeyboardArt } from '../../dashboard/components/palace'
+import { PageTitle, PalacePicker } from '../components/Common'
 import { Quiz } from '../components/Quiz/Quiz'
 import { prioritize } from '../utils/review'
 import type { Room, Workspace } from '../types'
@@ -23,12 +24,13 @@ export function Recall({ workspace, now }: { workspace: Workspace; now: number }
       <PageTitle title="Recall practice">
         <PalacePicker workspace={workspace} />
       </PageTitle>
-      <section className="card">
-        <Empty>
-          <div className="mode-icon purple">
-            <Brain />
+      <section className="card practice-setup">
+        <KeyboardArt />
+        <div className="stack">
+          <div className="row">
+            <div className="mode-icon"><Brain size={22} /></div>
+            <h2>{rooms.length ? 'Recall your saved concepts' : 'No rooms to practice yet'}</h2>
           </div>
-          <h2>{rooms.length ? 'Recall your saved concepts' : 'No rooms to practice yet'}</h2>
           {rooms.length ? (
             <>
               <p>
@@ -45,7 +47,7 @@ export function Recall({ workspace, now }: { workspace: Workspace; now: number }
               Open trainer
             </Link>
           )}
-        </Empty>
+        </div>
       </section>
     </>
   )

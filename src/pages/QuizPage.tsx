@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Zap } from 'lucide-react'
+import { Play, Zap } from 'lucide-react'
+import { KeyboardArt } from '../../dashboard/components/palace'
 import { PageTitle, PalacePicker } from '../components/Common'
 import { Quiz } from '../components/Quiz/Quiz'
 import { difficulties, type Room, type Workspace } from '../types'
@@ -28,55 +29,58 @@ export function QuizPage({ workspace }: { workspace: Workspace }) {
   return (
     <>
       <PageTitle title="Quiz mode" sub="Test yourself on a random selection of keys." />
-      <section className="card stack narrow">
-        <div className="mode-icon orange">
-          <Zap />
-        </div>
-        <h2>Set up your quiz</h2>
-        <label>
-          Palace
-          <PalacePicker workspace={workspace} />
-        </label>
-        <div className="form-grid">
-          <label>
-            Difficulty
-            <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
-              <option>All levels</option>
-              {difficulties.map((d) => (
-                <option key={d}>{d}</option>
-              ))}
-            </select>
+      <section className="card practice-setup">
+        <KeyboardArt />
+        <div className="stack">
+          <div className="row">
+            <div className="mode-icon"><Zap size={22} /></div>
+            <h2>Set up your quiz</h2>
+          </div>
+          <label className="w-full">
+            Palace
+            <PalacePicker workspace={workspace} />
           </label>
-          <label>
-            Quiz length
-            <select value={count} disabled={!count} onChange={(e) => setLength(Number(e.target.value))}>
-              {Array.from({ length: pool.length }, (_, i) => (
-                <option value={i + 1} key={i}>
-                  {i + 1} {i === 0 ? 'key' : 'keys'}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="form-grid w-full">
+            <label>
+              Difficulty
+              <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
+                <option>All levels</option>
+                {difficulties.map((d) => (
+                  <option key={d}>{d}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Quiz length
+              <select value={count} disabled={!count} onChange={(e) => setLength(Number(e.target.value))}>
+                {Array.from({ length: pool.length }, (_, i) => (
+                  <option value={i + 1} key={i}>
+                    {i + 1} {i === 0 ? 'key' : 'keys'}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {count ? (
+            <>
+              <p className="muted">{pool.length} available. Each “Remembered” answer earns one point.</p>
+              <button className="primary" onClick={() => setQueue(sample(pool, count))}>
+                <Play /> Start quiz
+              </button>
+            </>
+          ) : (
+            <p>
+              No matching rooms.{' '}
+              {rooms.length ? (
+                'Try another difficulty.'
+              ) : (
+                <Link className="link" to="/trainer">
+                  Add a room
+                </Link>
+              )}
+            </p>
+          )}
         </div>
-        {count ? (
-          <>
-            <p className="muted">{pool.length} available. Each “Remembered” answer earns one point.</p>
-            <button className="primary self-start" onClick={() => setQueue(sample(pool, count))}>
-              Start quiz
-            </button>
-          </>
-        ) : (
-          <p>
-            No matching rooms.{' '}
-            {rooms.length ? (
-              'Try another difficulty.'
-            ) : (
-              <Link className="link" to="/trainer">
-                Add a room
-              </Link>
-            )}
-          </p>
-        )}
       </section>
     </>
   )

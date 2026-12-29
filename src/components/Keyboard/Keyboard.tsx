@@ -1,21 +1,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { keys, keyByCode, units } from '../../data/keyLayout'
+import { keys, keyByCode } from '../../data/keyLayout'
 import { usePhysicalKeyboard } from '../../hooks/usePhysicalKeyboard'
 import { openRoom, useUI } from '../../store/palaceStore'
 import type { Palace } from '../../types'
 import { Key } from './Key'
 import './Keyboard.css'
-
-export function Legend() {
-  return (
-    <div className="legend">
-      <span className="green">Mastered</span>
-      <span className="yellow">Learning</span>
-      <span className="red">Needs practice</span>
-      <span className="gray">Empty</span>
-    </div>
-  )
-}
 
 export function Keyboard({
   palace,
@@ -40,9 +29,14 @@ export function Keyboard({
   const viewport = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const area = viewport.current
-    if (!area || !highlight || area.scrollWidth <= area.clientWidth) return
+    if (!area || !highlight) return
     const cap = area.querySelector<HTMLButtonElement>(`[data-code="${highlight}"]`)
-    if (cap) area.scrollLeft = cap.offsetLeft + cap.offsetWidth / 2 - area.clientWidth / 2
+    if (!cap) return
+    const observer = new ResizeObserver(() => {
+      area.scrollLeft = cap.offsetLeft + (cap.offsetWidth - area.clientWidth) / 2
+    })
+    observer.observe(area)
+    return () => observer.disconnect()
   }, [highlight])
 
   // Arrow navigation while tabbed into the keyboard follows the nearest key centre.
@@ -80,7 +74,7 @@ export function Keyboard({
 
   return (
     <div
-      className="keyboard-scroll"
+      className="scroll keyboard-scroll"
       ref={viewport}
       role="group"
       aria-label="104-key keyboard"
@@ -89,20 +83,18 @@ export function Keyboard({
         if (e.target.dataset.code) setFocus(e.target.dataset.code)
       }}
     >
-      <div className="keyboard-frame">
-        <div className="keyboard" style={{ aspectRatio: units + ' / 6.35' }}>
-          {keys.map((item) => (
-            <Key
-              key={item.code}
-              item={item}
-              focusable={item.code === focus}
-              room={hidden ? undefined : palace.rooms[item.code]}
-              selected={highlight === item.code}
-              pressed={pressed.includes(item.code)}
-              onSelect={select}
-            />
-          ))}
-        </div>
+      <div className="board font-mono">
+        {keys.map((item) => (
+          <Key
+            key={item.code}
+            item={item}
+            focusable={item.code === focus}
+            room={hidden ? undefined : palace.rooms[item.code]}
+            selected={highlight === item.code}
+            pressed={pressed.includes(item.code)}
+            onSelect={select}
+          />
+        ))}
       </div>
     </div>
   )

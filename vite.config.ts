@@ -9,13 +9,13 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       injectRegister: 'script',
-      includeAssets: ['favicon.svg', 'icons/*.png'],
+      includeAssets: ['icons/*.png'],
       manifest: {
         name: 'KeyPalace – Keyboard Memory Trainer',
         short_name: 'KeyPalace',
         description: 'Build a keyboard memory palace and practice recalling concepts offline.',
-        theme_color: '#674ce6',
-        background_color: '#f7f8fc',
+        theme_color: '#0a0a0a',
+        background_color: '#0a0a0a',
         display: 'standalone',
         start_url: './',
         icons: [192, 512].map((size) => ({
@@ -26,7 +26,7 @@ export default defineConfig({
       },
       workbox: {
         clientsClaim: true,
-        globPatterns: ['**/*.{js,css,html,woff2}', 'assets/*.svg'],
+        globPatterns: ['**/*.{js,css,html,woff2,svg}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
       },

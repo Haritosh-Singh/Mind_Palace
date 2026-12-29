@@ -70,27 +70,29 @@ export function Walkthrough({ workspace }: { workspace: Workspace }) {
           <span style={{ width: ((position + 1) / keys.length) * 100 + '%' }} />
         </div>
         <Keyboard palace={palace} selected={item.code} onSelect={jump} sync />
-        <div className="row wrap">
+        <div className="row walkthrough-controls">
           <button
             className="button"
+            aria-label="Previous"
             disabled={position === 0}
             onClick={() => {
               setAuto(false)
               move(position - 1)
             }}
           >
-            <ChevronLeft /> Previous
+            <ChevronLeft /> <span>Previous</span>
           </button>
           <KeyTile code={item.code} />
           <button
             className="button"
+            aria-label="Next"
             disabled={last}
             onClick={() => {
               setAuto(false)
               move(position + 1)
             }}
           >
-            Next <ChevronRight />
+            <span>Next</span> <ChevronRight />
           </button>
         </div>
       </section>

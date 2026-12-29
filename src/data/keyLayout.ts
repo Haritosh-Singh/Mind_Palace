@@ -119,3 +119,21 @@ export const keyByCode = new Map(keys.map((k) => [k.code, k]))
 export function keyName(code: string) {
   return keyByCode.get(code)?.name ?? code
 }
+
+export function placement(k: PhysicalKey) {
+  return {
+    gridColumn: `${Math.round(k.x * 8) + 1} / span ${k.width * 8}`,
+    gridRow: `${k.y ? Math.floor(k.y) + 2 : 1} / span ${k.height}`,
+  }
+}
+
+const shortLabels: Record<string, string> = {
+  ScrollLock: 'ScrLk',
+  NumLock: 'Num',
+  CapsLock: 'Caps',
+  NumpadEnter: 'Ent',
+}
+
+export function keyLabel(key: PhysicalKey) {
+  return shortLabels[key.code] ?? key.label
+}

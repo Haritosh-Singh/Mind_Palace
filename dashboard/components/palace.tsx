@@ -11,27 +11,36 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { levels, type Workspace } from '../../src/types'
-import { keys } from '../../src/data/keyLayout'
+import { keys, placement } from '../../src/data/keyLayout'
 import { selectPalace } from '../../src/store/palaceStore'
 import { Button } from './ui/button'
-import { study } from './navigation'
-import { placement } from './keyboard'
+import type { ComponentType } from 'react'
+import { WorkspaceLink, type WorkspaceLinkProps } from './navigation'
+
+type ModeLinks = { due: number; Link?: ComponentType<WorkspaceLinkProps> }
+export function KeyboardArt() {
+  return (
+    <div aria-hidden className="wire">
+      <div className="board">
+        {keys.map((k) => (
+          <i key={k.code} style={placement(k)} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function PalaceHeader({
   palace,
   palaces,
   due,
-}: Workspace & { due: number }) {
+  Link = WorkspaceLink,
+}: Workspace & ModeLinks) {
   const rooms = Object.values(palace.rooms)
   return (
-    <section className="card overflow-hidden">
+    <section className="card palace-summary overflow-hidden">
       <div className="hero">
-        <div aria-hidden className="wire">
-          <div className="board">
-            {keys.map((k) => (
-              <i key={k.code} style={placement(k)} />
-            ))}
-          </div>
-        </div>
+        <KeyboardArt />
         <div className="eyebrow flex items-center gap-2">
           <Landmark size={16} className="text-primary" />
           Active palace
@@ -66,16 +75,16 @@ export function PalaceHeader({
         </div>
         <div className="flex flex-wrap gap-3">
           <Button asChild>
-            <a href={study('trainer')}>
+            <Link path="trainer">
               <Play fill="currentColor" />
               Start training
-            </a>
+            </Link>
           </Button>
           <Button asChild variant="outline">
-            <a href={study('walkthrough')}>
+            <Link path="walkthrough">
               <Route />
               Walkthrough
-            </a>
+            </Link>
           </Button>
         </div>
       </div>
@@ -104,14 +113,16 @@ export function PracticeModeCard({
   text,
   icon: Icon,
   path,
+  Link = WorkspaceLink,
 }: {
+  Link?: ComponentType<WorkspaceLinkProps>
   name: string
   text: string
   icon: LucideIcon
   path: string
 }) {
   return (
-    <a className="card mode" href={study(path)}>
+    <Link className="card mode" path={path}>
       <div>
         <Icon size={22} />
       </div>
@@ -123,10 +134,10 @@ export function PracticeModeCard({
         size={18}
         className="ml-auto shrink-0 text-muted-foreground"
       />
-    </a>
+    </Link>
   )
 }
-export function PracticeModes({ due }: { due: number }) {
+export function PracticeModes({ due, Link }: ModeLinks) {
   return (
     <section>
       <h2 className="mb-3 text-lg font-semibold tracking-tight">
@@ -134,18 +145,21 @@ export function PracticeModes({ due }: { due: number }) {
       </h2>
       <div className="grid gap-4 md:grid-cols-3">
         <PracticeModeCard
+          Link={Link}
           name="Recall practice"
           text="Test your memory"
           icon={Brain}
           path="recall"
         />
         <PracticeModeCard
+          Link={Link}
           name="Quiz mode"
           text="Take a quick quiz"
           icon={Zap}
           path="quiz"
         />
         <PracticeModeCard
+          Link={Link}
           name="Spaced repetition"
           text={`${due} ${due === 1 ? 'key' : 'keys'} due for review`}
           icon={TimerReset}

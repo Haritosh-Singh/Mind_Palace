@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Maximize2, Minimize2 } from 'lucide-react'
-import { Keyboard, Legend } from './Keyboard'
+import { Keyboard as KeyboardIcon, Maximize, Minimize } from 'lucide-react'
+import { Keyboard } from './Keyboard'
+import { Legend } from './KeyFace'
 import type { Palace } from '../../types'
 
 export function KeyboardCard({
@@ -22,17 +23,20 @@ export function KeyboardCard({
     return () => window.removeEventListener('keydown', exit)
   }, [expanded])
   return (
-    <section className={'card keyboard-card' + (expanded ? ' expanded' : '')}>
-      <div className="row board-head">
-        <h2>{title}</h2>
+    <section className={'card overview' + (expanded ? ' expanded' : '')}>
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="mr-auto flex items-center gap-2">
+          <KeyboardIcon size={21} className="muted" />
+          {title}
+        </h2>
         <Legend />
         <button
-          className="icon"
+          className="tool border"
           onClick={() => setExpanded(!expanded)}
           aria-label={expanded ? 'Restore keyboard' : 'Expand keyboard'}
           title={expanded ? 'Restore keyboard' : 'Expand keyboard'}
         >
-          {expanded ? <Minimize2 /> : <Maximize2 />}
+          {expanded ? <Minimize /> : <Maximize />}
         </button>
       </div>
       <Keyboard palace={palace} interactive sync={sync} />

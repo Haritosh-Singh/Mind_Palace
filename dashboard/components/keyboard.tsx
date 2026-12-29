@@ -3,29 +3,15 @@ import {
   Keyboard,
   Maximize,
   Minimize,
-  PanelsTopLeft,
-  Menu,
   ArrowUpRight,
 } from 'lucide-react'
-import { keys, keyByCode } from '../../src/data/keyLayout'
+import { KeyFace, Legend } from '../../src/components/Keyboard/KeyFace'
+import { keys, keyByCode, keyLabel, placement } from '../../src/data/keyLayout'
 import {
-  levels,
   type PhysicalKey,
   type Palace,
   type Room,
 } from '../../src/types'
-export function placement(k: PhysicalKey) {
-  return {
-    gridColumn: `${Math.round(k.x * 8) + 1} / span ${k.width * 8}`,
-    gridRow: `${k.y ? Math.floor(k.y) + 2 : 1} / span ${k.height}`,
-  }
-}
-const labels: Record<string, string> = {
-  ScrollLock: 'ScrLk',
-  NumLock: 'Num',
-  CapsLock: 'Caps',
-  NumpadEnter: 'Ent',
-}
 function neighbor(k: PhysicalKey, arrow: string) {
   const vertical = ['ArrowUp', 'ArrowDown'].includes(arrow)
   const direction = ['ArrowUp', 'ArrowLeft'].includes(arrow) ? -1 : 1
@@ -59,7 +45,7 @@ function ConceptPreview({
   room?: Room
 }) {
   const key = keyByCode.get(preview.code)!
-  const label = labels[key.code] || key.label
+  const label = keyLabel(key)
   return (
     <div className="preview-anchor">
       <div
@@ -126,7 +112,7 @@ function KeyCap({
   hover: () => void
   leave: () => void
 }) {
-  const label = labels[k.code] || k.label
+  const label = keyLabel(k)
   const tip = `${k.name}: ${room?.title || 'Empty'}`
   return (
     <button
@@ -164,15 +150,7 @@ function KeyCap({
         }
       }}
     >
-      <span className={label.length > 1 ? 'small' : ''}>
-        {label === 'Win' ? (
-          <PanelsTopLeft size={14} />
-        ) : label === 'Menu' ? (
-          <Menu size={14} />
-        ) : (
-          label
-        )}
-      </span>
+      <KeyFace label={label} />
     </button>
   )
 }
@@ -230,14 +208,7 @@ export function KeyboardOverview({
           <Keyboard size={21} className="text-muted-foreground" />
           Keyboard overview
         </h2>
-        <div className="legend">
-          {[...levels, 'Empty'].map((label) => (
-            <span key={label} data-status={label}>
-              <i className="dot" />
-              {label}
-            </span>
-          ))}
-        </div>
+        <Legend />
         <button
           id="fullscreen"
           aria-label={full ? 'Exit fullscreen' : 'Fullscreen'}

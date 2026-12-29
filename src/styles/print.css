@@ -9,7 +9,7 @@
     color-scheme: light;
   }
   body,
-  body:has(dialog[open], .mobile-nav, .expanded) {
+  body:has(dialog[open], .expanded) {
     overflow: visible;
     color: #141522;
     background: white;
@@ -28,28 +28,32 @@
     margin: 12px 0 24px;
     break-inside: avoid;
   }
-  .sheet .keyboard-frame {
+  .sheet .scroll .board {
     min-width: 0;
   }
   .sheet .legend {
     margin: 12px 0;
   }
-  .sheet .cap span {
+  .sheet .cap {
     color: #111;
+    font-size: 1.35cqw;
     box-shadow: none;
     border-radius: 4px;
     border-color: #858591;
   }
-  .sheet .gray span {
+  .sheet .cap-label {
+    font-size: 1cqw;
+  }
+  .sheet .gray {
     background: #f5f5f8;
   }
-  .sheet .red span {
+  .sheet .red {
     background: #ffd4d4;
   }
-  .sheet .yellow span {
+  .sheet .yellow {
     background: #ffedb7;
   }
-  .sheet .green span {
+  .sheet .green {
     background: #c0efd3;
   }
   .sheet article {

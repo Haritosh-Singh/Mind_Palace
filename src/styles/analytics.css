@@ -18,6 +18,7 @@
   color: var(--muted);
 }
 .bar b {
+  font-family: var(--font-mono);
   min-width: 25px;
   text-align: right;
   color: var(--text);
@@ -28,7 +29,7 @@
 }
 .bar > div {
   flex: 1;
-  background: var(--soft);
+  background: var(--surface-2);
   border-radius: 5px;
   height: 10px;
 }
